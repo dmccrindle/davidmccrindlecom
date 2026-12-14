@@ -12,8 +12,23 @@ async function upstash(cmd) {
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(cmd),
   });
+  if (!r.ok) throw new Error(`Upstash HTTP ${r.status}`);
   const json = await r.json();
   return json.result;
+}
+
+async function upstashPipeline(cmds) {
+  const url   = process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
+  if (!url || !token) throw new Error('Upstash not configured');
+  const r = await fetch(url + '/pipeline', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cmds),
+  });
+  if (!r.ok) throw new Error(`Upstash HTTP ${r.status}`);
+  const json = await r.json();
+  return json;
 }
 
 function getCookie(req, name) {
@@ -70,8 +85,10 @@ export default async function handler(req, res) {
     const key = name.toLowerCase().replace(/[^a-z0-9_]/g, '_');
     const audience = { name: key, greeting: greeting || '', intro: intro || '', projects: projects || [], highlights: highlights || [] };
     try {
-      await upstash(['SET', `audience:${key}`, JSON.stringify(audience)]);
-      await upstash(['SADD', 'audience_index', key]);
+      await upstashPipeline([
+        ['SET', `audience:${key}`, JSON.stringify(audience)],
+        ['SADD', 'audience_index', key],
+      ]);
       return res.status(200).json({ ok: true, audience });
     } catch (e) {
       return res.status(500).json({ error: e.message });
