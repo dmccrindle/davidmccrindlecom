@@ -56,16 +56,24 @@ export default async function handler(req, res) {
       } else if (keyType === 'set') {
         names = await upstash(['SMEMBERS', 'audience_index']) || [];
       } else if (keyType === 'list') {
-        // Migrate: read as list, delete, re-add as set
         const listNames = await upstash(['LRANGE', 'audience_index', 0, -1]) || [];
         await upstash(['DEL', 'audience_index']);
         for (const n of listNames) await upstash(['SADD', 'audience_index', n]);
         names = listNames;
       } else {
-        // Unknown type -- delete and start fresh
         await upstash(['DEL', 'audience_index']);
         names = [];
       }
+
+      // If index is empty, scan for orphaned audience:* keys and rebuild
+      if (!names.length) {
+        const keys = await upstash(['KEYS', 'audience:*']) || [];
+        if (keys.length) {
+          names = keys.map(k => k.replace('audience:', ''));
+          for (const n of names) await upstash(['SADD', 'audience_index', n]);
+        }
+      }
+
       if (!names.length) return res.status(200).json([]);
       const audiences = await Promise.all(
         names.map(async n => {
