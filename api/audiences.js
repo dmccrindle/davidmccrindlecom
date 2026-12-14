@@ -48,8 +48,25 @@ export default async function handler(req, res) {
   if (req.method === 'GET') {
     if (!await verifyCmsToken(req)) return res.status(401).json({ error: 'Unauthorized' });
     try {
-      const names = await upstash(['SMEMBERS', 'audience_index']);
-      if (!names || names.length === 0) return res.status(200).json([]);
+      // Check the type of audience_index to handle WRONGTYPE errors
+      const keyType = await upstash(['TYPE', 'audience_index']);
+      let names = [];
+      if (!keyType || keyType === 'none') {
+        names = [];
+      } else if (keyType === 'set') {
+        names = await upstash(['SMEMBERS', 'audience_index']) || [];
+      } else if (keyType === 'list') {
+        // Migrate: read as list, delete, re-add as set
+        const listNames = await upstash(['LRANGE', 'audience_index', 0, -1]) || [];
+        await upstash(['DEL', 'audience_index']);
+        for (const n of listNames) await upstash(['SADD', 'audience_index', n]);
+        names = listNames;
+      } else {
+        // Unknown type -- delete and start fresh
+        await upstash(['DEL', 'audience_index']);
+        names = [];
+      }
+      if (!names.length) return res.status(200).json([]);
       const audiences = await Promise.all(
         names.map(async n => {
           const raw = await upstash(['GET', `audience:${n}`]);
@@ -71,6 +88,11 @@ export default async function handler(req, res) {
     const audience = { name: key, greeting: greeting || '', intro: intro || '', projects: projects || [], highlights: highlights || [] };
     try {
       await upstash(['SET', `audience:${key}`, JSON.stringify(audience)]);
+      // Ensure index is a Set before adding
+      const keyType = await upstash(['TYPE', 'audience_index']);
+      if (keyType && keyType !== 'none' && keyType !== 'set') {
+        await upstash(['DEL', 'audience_index']);
+      }
       await upstash(['SADD', 'audience_index', key]);
       return res.status(200).json({ ok: true, audience });
     } catch (e) {
