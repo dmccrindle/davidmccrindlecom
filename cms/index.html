@@ -1193,7 +1193,9 @@
       } else if (r.status === 401) {
         showSessionExpired();
       } else {
-        alert('Save failed');
+        let detail = r.status;
+        try { const j = await r.json(); detail = j.error || r.status; } catch {}
+        alert('Save failed: ' + detail);
       }
     }
 
