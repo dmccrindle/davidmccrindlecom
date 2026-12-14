@@ -18,7 +18,7 @@ export default async function handler(req, res) {
       .update('cms:authenticated')
       .digest('hex');
     res.setHeader('Set-Cookie',
-      `cms_token=${token}; HttpOnly; Secure; SameSite=Strict; Path=/`
+      `cms_token=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${60 * 60 * 24 * 30}`
     );
     return res.status(200).json({ ok: true });
   }
