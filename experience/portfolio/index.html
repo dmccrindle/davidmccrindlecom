@@ -2497,6 +2497,56 @@
     :root { --sc-green: #0d3922; --sc-green-mid: #1a5c38; --sc-accent: #3a8c5c; --sc-cream: #f4f3ef; --sc-text: #1a1a18; }
     body.cs-scorecard-layout .cs-lead { border-bottom: none; padding: 56px 60px 24px; }
     body.cs-scorecard-layout .cs-body-white { padding-bottom: 0; }
+
+    /* UX Site layout */
+    body.cs-uxsite-layout .cs-lead { border-bottom: none; padding: 56px 60px 24px; }
+    body.cs-uxsite-layout .cs-body-white { padding-bottom: 0; }
+    :root { --uxs-green: #0d3922; --uxs-accent: #2e7d4f; --uxs-cream: #f4f3ef; --uxs-text: #1a1a18; }
+    .cs-uxs-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--uxs-accent); margin-bottom: 16px; }
+    .cs-uxs-h1 { font-size: clamp(32px, 4.5vw, 60px); font-weight: 700; line-height: 1.08; color: #fff; max-width: 820px; margin-bottom: 20px; }
+    .cs-uxs-h2 { font-size: clamp(28px, 3.5vw, 48px); font-weight: 700; line-height: 1.1; color: var(--uxs-text); margin-bottom: 20px; }
+    .cs-uxs-intro { font-size: 18px; line-height: 1.65; color: #555; max-width: 680px; margin-bottom: 48px; }
+    .cs-uxs-inner { max-width: 1100px; margin: 0 auto; padding: 0 48px; }
+    .cs-uxs-section { padding: 80px 0 88px; }
+    .cs-uxs-section.cream { background: var(--uxs-cream); }
+    .cs-uxs-section.dark { background: var(--uxs-green); }
+    .cs-uxs-section.dark .cs-uxs-eyebrow { color: #6dbf8f; }
+    .cs-uxs-section.dark .cs-uxs-h2 { color: #fff; }
+    .cs-uxs-section.dark .cs-uxs-intro { color: rgba(255,255,255,0.65); }
+
+    .cs-uxs-hero { position: relative; overflow: hidden; background: var(--uxs-green); min-height: 540px; display: flex; align-items: flex-end; }
+    .cs-uxs-hero-bg { position: absolute; inset: 0; }
+    .cs-uxs-hero-bg-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; opacity: 0.2; }
+    .cs-uxs-hero-overlay { position: absolute; inset: 0; background: linear-gradient(135deg, rgba(13,57,34,0.95) 50%, rgba(13,57,34,0.6) 100%); }
+    .cs-uxs-hero-inner { position: relative; z-index: 2; padding: 60px 48px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .cs-uxs-hero-sub { font-size: 18px; color: rgba(255,255,255,0.65); max-width: 600px; line-height: 1.65; }
+
+    .cs-uxs-tension-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
+    .cs-uxs-tension-card { background: #fff; border-radius: 14px; border: 1px solid #e0e0d8; padding: 28px; }
+    .cs-uxs-tension-num { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--uxs-accent); margin-bottom: 12px; }
+    .cs-uxs-tension-title { font-size: 15px; font-weight: 700; color: var(--uxs-text); margin-bottom: 12px; }
+    .cs-uxs-tension-body { font-size: 14px; line-height: 1.65; color: #555; margin: 0; }
+
+    .cs-uxs-parallax-wrap { position: relative; height: 420px; overflow: hidden; background: #0a1f12; }
+    .cs-uxs-parallax-img { position: absolute; top: -10%; left: 0; width: 100%; height: 120%; object-fit: cover; object-position: top center; will-change: transform; }
+
+    .cs-uxs-features { display: flex; flex-direction: column; gap: 72px; margin-top: 56px; }
+    .cs-uxs-feature { display: grid; grid-template-columns: 1.1fr 1fr; gap: 60px; align-items: center; }
+    .cs-uxs-feature.cs-uxs-feature-rev { grid-template-columns: 1fr 1.1fr; }
+    .cs-uxs-feature.cs-uxs-feature-rev .cs-uxs-feature-img-wrap { order: 2; }
+    .cs-uxs-feature.cs-uxs-feature-rev .cs-uxs-feature-body { order: 1; }
+    .cs-uxs-feature-img-wrap { border-radius: 14px; overflow: hidden; box-shadow: 0 8px 40px rgba(0,0,0,0.12); }
+    .cs-uxs-feature-img { width: 100%; display: block; }
+    .cs-uxs-feature-num { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--uxs-accent); margin-bottom: 10px; }
+    .cs-uxs-feature-title { font-size: 22px; font-weight: 700; color: var(--uxs-text); margin-bottom: 16px; }
+    .cs-uxs-feature-text { font-size: 15px; line-height: 1.7; color: #555; margin: 0 0 14px; }
+    .cs-uxs-feature-text:last-child { margin-bottom: 0; }
+
+    .cs-uxs-learnings { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 40px; }
+    .cs-uxs-learning { }
+    .cs-uxs-learning-bar { width: 32px; height: 3px; background: #6dbf8f; border-radius: 2px; margin-bottom: 20px; }
+    .cs-uxs-learning-title { font-size: 16px; font-weight: 700; color: #fff; margin-bottom: 14px; }
+    .cs-uxs-learning-body { font-size: 14px; line-height: 1.65; color: rgba(255,255,255,0.6); margin: 0; }
     .cs-sc-inner { max-width: 1100px; margin: 0 auto; padding: 0 48px; }
     .cs-sc-section { padding: 80px 0 88px; }
     .cs-sc-section.dark { background: var(--sc-green); }
@@ -2561,7 +2611,7 @@
     .cs-sc-chart-area.visible { display: block; }
     .cs-sc-chart-title { font-size: 14px; font-weight: 700; color: var(--sc-text); margin-bottom: 4px; }
     .cs-sc-chart-sub { font-size: 12px; color: #999; margin-bottom: 20px; }
-    .cs-sc-chart-svg { width: 100%; overflow: visible; }
+    .cs-sc-chart-svg { width: 100%; height: auto; min-height: 160px; overflow: visible; display: block; }
     .cs-sc-quarters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; border-top: 1px solid #e8e8e2; padding-top: 24px; }
     .cs-sc-quarter-card { border-radius: 10px; border: 1.5px solid #e0e0d8; padding: 16px; }
     .cs-sc-quarter-card.current { border-color: var(--sc-accent); }
@@ -2590,9 +2640,24 @@
     .cs-sc-why-card { border-radius: 14px; border: 1px solid #e0e0d8; padding: 28px; }
     .cs-sc-why-bar { width: 32px; height: 3px; background: var(--sc-accent); border-radius: 2px; margin-bottom: 20px; }
     .cs-sc-why-title { font-size: 16px; font-weight: 700; color: var(--sc-text); margin-bottom: 14px; }
+    .cs-sc-why-para { font-size: 14px; line-height: 1.65; color: #555; margin: 0; }
     .cs-sc-why-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
     .cs-sc-why-list li { font-size: 14px; line-height: 1.55; color: #555; padding-left: 18px; position: relative; }
     .cs-sc-why-list li::before { content: ''; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--sc-accent); }
+
+    /* UX site section */
+    .cs-sc-ux-site-hero { position: relative; overflow: hidden; background: var(--sc-green); min-height: 480px; display: flex; align-items: flex-end; }
+    .cs-sc-ux-site-overlay { position: absolute; inset: 0; background: linear-gradient(to right, rgba(13,57,34,0.92) 40%, rgba(13,57,34,0.5) 100%); z-index: 1; }
+    .cs-sc-ux-site-parallax-wrap { position: absolute; inset: 0; overflow: hidden; }
+    .cs-sc-ux-site-parallax-img { position: absolute; top: -10%; left: 0; width: 100%; height: 120%; object-fit: cover; object-position: top center; will-change: transform; }
+    .cs-sc-ux-site-hero-content { position: relative; z-index: 2; padding: 60px 48px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .cs-sc-ux-site-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px; margin-bottom: 56px; }
+    .cs-sc-ux-site-nav-item { border-left: 2px solid var(--sc-accent); padding-left: 20px; }
+    .cs-sc-ux-site-nav-num { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; color: var(--sc-accent); margin-bottom: 8px; }
+    .cs-sc-ux-site-nav-title { font-size: 15px; font-weight: 700; color: var(--sc-text); margin-bottom: 10px; }
+    .cs-sc-ux-site-nav-body { font-size: 13px; line-height: 1.6; color: #666; }
+    .cs-sc-ux-site-screens { display: grid; grid-template-columns: 1.6fr 1fr; gap: 20px; align-items: start; }
+    .cs-sc-ux-site-screen-side { display: flex; flex-direction: column; }
 
     /* Steps */
     .cs-sc-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
@@ -2622,11 +2687,12 @@
       .cs-sc-metric:nth-child(2) { border-right: none; }
       .cs-sc-metric:nth-child(3) { border-top: 1px solid #e8e8e2; }
       .cs-sc-metric:nth-child(4) { border-top: 1px solid #e8e8e2; border-right: none; }
-      .cs-sc-photos { grid-template-columns: 1fr 1fr; grid-template-rows: 180px 180px; }
-      .cs-sc-photo-tall { grid-row: span 1; }
       .cs-sc-impact-grid { grid-template-columns: 1fr 1fr; }
       .cs-sc-impact-left { grid-column: span 2; }
       .cs-sc-why { grid-template-columns: 1fr; }
+      .cs-sc-ux-site-nav { grid-template-columns: 1fr 1fr; }
+      .cs-sc-ux-site-screens { grid-template-columns: 1fr; }
+      .cs-sc-ux-site-hero-content { padding: 40px 24px; }
       .cs-sc-steps { grid-template-columns: 1fr; }
       .cs-sc-quarters { grid-template-columns: 1fr 1fr; }
       .cs-sc-cta { grid-template-columns: 1fr; }
@@ -3684,9 +3750,22 @@
         bodyEl.style.display = 'none';
         showcaseEl.style.display = 'none';
         document.body.classList.add('cs-scorecard-layout');
-        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-nc4-layout'].forEach(c => document.body.classList.remove(c));
+        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-nc4-layout','cs-uxsite-layout'].forEach(c => document.body.classList.remove(c));
         stopSproutMcpTyper();
         setTimeout(() => initScorecardInteractive(), 100);
+        buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (project.customLayout === 'uxsite') {
+        document.getElementById('cs-lead-text').textContent = project.intro || '';
+        customEl.innerHTML = renderUxSiteLayout();
+        bodyEl.style.display = 'none';
+        showcaseEl.style.display = 'none';
+        document.body.classList.add('cs-uxsite-layout');
+        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-nc4-layout','cs-scorecard-layout'].forEach(c => document.body.classList.remove(c));
+        stopSproutMcpTyper();
+        setTimeout(() => initUxSiteParallax(), 100);
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
         window.scrollTo(0, 0);
         return;
@@ -3715,6 +3794,7 @@
       document.body.classList.remove('cs-assetrac-layout');
       document.body.classList.remove('cs-nc4-layout');
       document.body.classList.remove('cs-scorecard-layout');
+      document.body.classList.remove('cs-uxsite-layout');
       stopSproutMcpTyper();
       customEl.innerHTML = '';
       bodyEl.style.display = '';
@@ -5758,6 +5838,164 @@
       `;
     }
 
+    function initUxSiteParallax() {
+      document.querySelectorAll('.cs-uxs-parallax-img').forEach(img => {
+        const onScroll = () => {
+          const wrap = img.closest('.cs-uxs-parallax-wrap');
+          if (!wrap) return;
+          const rect = wrap.getBoundingClientRect();
+          const pct = Math.max(-1, Math.min(1, 1 - rect.bottom / (window.innerHeight + rect.height)));
+          img.style.transform = `translateY(${pct * 10}%)`;
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      });
+    }
+
+    function renderUxSiteLayout() {
+      return `
+      <!-- HERO -->
+      <section class="cs-uxs-hero">
+        <div class="cs-uxs-hero-bg">
+          <img src="/ux-site/home.png" alt="" class="cs-uxs-hero-bg-img">
+        </div>
+        <div class="cs-uxs-hero-overlay"></div>
+        <div class="cs-uxs-hero-inner">
+          <div class="cs-uxs-eyebrow">UX at Cargill &nbsp;·&nbsp; Cargill</div>
+          <h1 class="cs-uxs-h1">One place for every team to learn, share, and measure.</h1>
+          <p class="cs-uxs-hero-sub">Cargill has ~300 product teams and very few dedicated designers. I built the central resource that closes the gap: a site where any team -- regardless of UX background -- can find guidance, discover what others already know, and track whether their product is improving.</p>
+        </div>
+      </section>
+
+      <!-- WHAT IT IS -->
+      <section class="cs-uxs-section cream">
+        <div class="cs-uxs-inner">
+          <div class="cs-uxs-eyebrow">The challenge</div>
+          <h2 class="cs-uxs-h2">Good UX cannot live in one team's Figma file.</h2>
+          <p class="cs-uxs-intro">At the scale Cargill operates, the only way to raise product quality is to give every team the knowledge and tools to do it themselves. The question was not what good UX looks like -- Cargill already had values, a design system, and a research practice. The challenge was access: how do you put that in the hands of a product manager in an ERP team who has never run a usability test?</p>
+          <div class="cs-uxs-tension-grid">
+            <div class="cs-uxs-tension-card">
+              <div class="cs-uxs-tension-num">01</div>
+              <div class="cs-uxs-tension-title">Knowledge lived in inboxes</div>
+              <p class="cs-uxs-tension-body">Research findings, personas and templates sat in individual folders. Each team started from zero, repeating work that had already been done.</p>
+            </div>
+            <div class="cs-uxs-tension-card">
+              <div class="cs-uxs-tension-num">02</div>
+              <div class="cs-uxs-tension-title">Guidance was not findable</div>
+              <p class="cs-uxs-tension-body">Guides existed in SharePoint and wikis, but no one knew where they were. Teams made decisions by gut rather than evidence because the evidence was hard to reach.</p>
+            </div>
+            <div class="cs-uxs-tension-card">
+              <div class="cs-uxs-tension-num">03</div>
+              <div class="cs-uxs-tension-title">No shared measurement</div>
+              <p class="cs-uxs-tension-body">Every team defined "good" differently. Usability scores, satisfaction and adoption were tracked inconsistently, so the organisation could not learn from itself.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARALLAX SCREENSHOT - HOME -->
+      <div class="cs-uxs-parallax-wrap">
+        <img class="cs-uxs-parallax-img" src="/ux-site/home.png" alt="UX site homepage">
+      </div>
+
+      <!-- THE SITE -->
+      <section class="cs-uxs-section" style="background:#fff">
+        <div class="cs-uxs-inner">
+          <div class="cs-uxs-eyebrow">What I built</div>
+          <h2 class="cs-uxs-h2">Five sections. One destination.</h2>
+          <p class="cs-uxs-intro">I designed, wrote and built the site from the ground up, in close collaboration with Cargill's design systems team and a small group of research champions across the business. Every section was shaped by what teams actually asked for, not what a UX practitioner assumed they needed.</p>
+          <div class="cs-uxs-features">
+            <div class="cs-uxs-feature">
+              <div class="cs-uxs-feature-img-wrap">
+                <img src="/ux-site/getting-started.png" alt="Getting Started page" class="cs-uxs-feature-img">
+              </div>
+              <div class="cs-uxs-feature-body">
+                <div class="cs-uxs-feature-num">01</div>
+                <div class="cs-uxs-feature-title">Getting Started</div>
+                <p class="cs-uxs-feature-text">Role-specific checklists for UX, Product, Engineering and everyone else. Teams pick their role and get a prioritised list of exactly what to do, with links to where they can learn more. Progress is saved in the browser as they tick things off.</p>
+                <p class="cs-uxs-feature-text">The hardest design decision here was scope: what to include and what to leave out. Too long and no one finishes. Too short and it felt superficial. We ran multiple rounds of testing with real product managers to find the right length.</p>
+              </div>
+            </div>
+            <div class="cs-uxs-feature cs-uxs-feature-rev">
+              <div class="cs-uxs-feature-img-wrap">
+                <img src="/ux-site/guides.png" alt="Guides page" class="cs-uxs-feature-img">
+              </div>
+              <div class="cs-uxs-feature-body">
+                <div class="cs-uxs-feature-num">02</div>
+                <div class="cs-uxs-feature-title">Guides</div>
+                <p class="cs-uxs-feature-text">Short, plain-language articles on the methods teams use most: running a usability test, writing a persona, mapping a journey, using Cargill's design system. Each guide explains the why, the how and what good looks like.</p>
+                <p class="cs-uxs-feature-text">I wrote the first cohort of guides and established the content format, then coached a broader group of contributors to add their own. The tone was deliberately plain -- no jargon, no assumed background.</p>
+              </div>
+            </div>
+            <div class="cs-uxs-feature">
+              <div class="cs-uxs-feature-img-wrap">
+                <img src="/ux-site/library.png" alt="Library page" class="cs-uxs-feature-img">
+              </div>
+              <div class="cs-uxs-feature-body">
+                <div class="cs-uxs-feature-num">03</div>
+                <div class="cs-uxs-feature-title">Library</div>
+                <p class="cs-uxs-feature-text">Research studies, personas and journey maps shared by teams across Cargill. Searchable, filterable by team and method. Before planning their own research, teams see what has already been done.</p>
+                <p class="cs-uxs-feature-text">The library solved a real problem: teams were repeating research that had already been completed elsewhere in the organisation. Making prior work visible saved time and improved the quality of new work, because teams could build on a foundation rather than starting from scratch.</p>
+              </div>
+            </div>
+            <div class="cs-uxs-feature cs-uxs-feature-rev">
+              <div class="cs-uxs-feature-img-wrap">
+                <img src="/ux-site/scorecard.png" alt="Scorecard page" class="cs-uxs-feature-img">
+              </div>
+              <div class="cs-uxs-feature-body">
+                <div class="cs-uxs-feature-num">04</div>
+                <div class="cs-uxs-feature-title">Scorecard</div>
+                <p class="cs-uxs-feature-text">The measurement system I built to give every product team a UX health score, tracked quarter by quarter across four metrics: Usability, Drop-off, Friction and Adoption.</p>
+                <p class="cs-uxs-feature-text">The Scorecard is documented separately as a case study, but it lives here as the measurement spine of the whole system. Teams learn what to do in Getting Started, do it, share what they found in the Library, and track whether it made a difference in the Scorecard.</p>
+              </div>
+            </div>
+            <div class="cs-uxs-feature">
+              <div class="cs-uxs-feature-img-wrap">
+                <img src="/ux-site/contribute.png" alt="Contribute page" class="cs-uxs-feature-img">
+              </div>
+              <div class="cs-uxs-feature-body">
+                <div class="cs-uxs-feature-num">05</div>
+                <div class="cs-uxs-feature-title">Contribute</div>
+                <p class="cs-uxs-feature-text">A guided form for adding a persona, journey map, research study or resource in a few minutes. For teams who would rather talk through their work than fill in a form, a Claude skill interviews them one question at a time and writes the entry for them to review and upload.</p>
+                <p class="cs-uxs-feature-text">The AI-assisted path was designed specifically for field-based and plant floor teams whose work is done verbally rather than documented. Lowering the contribution cost was essential to growing the library.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PARALLAX SCREENSHOT - SCORECARD -->
+      <div class="cs-uxs-parallax-wrap">
+        <img class="cs-uxs-parallax-img" src="/ux-site/scorecard.png" alt="Scorecard sample">
+      </div>
+
+      <!-- WHAT I LEARNED -->
+      <section class="cs-uxs-section dark">
+        <div class="cs-uxs-inner">
+          <div class="cs-uxs-eyebrow">What I learned</div>
+          <h2 class="cs-uxs-h2" style="color:#fff">Infrastructure is design work too.</h2>
+          <div class="cs-uxs-learnings">
+            <div class="cs-uxs-learning">
+              <div class="cs-uxs-learning-bar"></div>
+              <div class="cs-uxs-learning-title">The hardest part is not building it</div>
+              <p class="cs-uxs-learning-body">Getting teams to contribute, return and trust the site was a longer problem than building the site itself. I invested as much in coaching, walkthroughs and early-adopter relationships as in the product, and that investment is what made it stick.</p>
+            </div>
+            <div class="cs-uxs-learning">
+              <div class="cs-uxs-learning-bar"></div>
+              <div class="cs-uxs-learning-title">Content strategy is a design decision</div>
+              <p class="cs-uxs-learning-body">Every guide I wrote was a decision about what to explain, what to skip and what level to pitch at. Getting that wrong in either direction -- too advanced, or too basic -- drives teams away. I tested content with real users the same way I tested features.</p>
+            </div>
+            <div class="cs-uxs-learning">
+              <div class="cs-uxs-learning-bar"></div>
+              <div class="cs-uxs-learning-title">What this means for your organisation</div>
+              <p class="cs-uxs-learning-body">If your design team is small relative to the number of products being built, a system like this is how you close the gap without hiring your way out of it. I know how to design for adoption, not just utility -- the work is not done when the product ships; it is done when teams rely on it.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      `;
+    }
+
     function renderScorecardLayout() {
       return `
       <!-- HERO -->
@@ -5888,7 +6126,7 @@
             <div class="cs-sc-chart-area visible" id="sc-chart-area">
               <div class="cs-sc-chart-title" id="sc-chart-title">Usability, by quarter</div>
               <div class="cs-sc-chart-sub">How usable people find it. Higher is better. Industry average 68; 80 or more is good.</div>
-              <svg class="cs-sc-chart-svg" id="sc-chart-svg" height="160" viewBox="0 0 800 160" preserveAspectRatio="none"></svg>
+              <svg class="cs-sc-chart-svg" id="sc-chart-svg" viewBox="0 0 560 180" preserveAspectRatio="xMidYMid meet"></svg>
               <div class="cs-sc-quarters">
                 <div class="cs-sc-quarter-card">
                   <div class="cs-sc-quarter-label">FY26 Q4 &nbsp;·&nbsp; Starting point</div>
@@ -5917,34 +6155,21 @@
         </div>
       </section>
 
-      <!-- PHOTOS -->
-      <section class="cs-sc-section" style="background:#fff;padding:60px 0">
-        <div class="cs-sc-inner">
-          <div class="cs-sc-photos">
-            <img class="cs-sc-photo cs-sc-photo-tall" src="/scorecard/sc-14.jpg" alt="Cargill worker in the field">
-            <img class="cs-sc-photo" src="/scorecard/sc-11.jpg" alt="Warehouse workers">
-            <img class="cs-sc-photo" src="/scorecard/sc-13.jpg" alt="Plant floor team">
-            <img class="cs-sc-photo" src="/scorecard/sc-16.jpg" alt="Team at laptops">
-            <img class="cs-sc-photo" src="/scorecard/sc-18.jpg" alt="Office team">
-          </div>
-        </div>
-      </section>
-
       <!-- IMPACT -->
       <section class="cs-sc-section dark">
         <div class="cs-sc-inner">
-          <div class="cs-sc-eyebrow">The Result, One Year On</div>
-          <h2 class="cs-sc-h2">From guesswork to a score that climbed 16 points.</h2>
-          <p class="cs-sc-intro">The Order Portal team started with a first baseline. Each quarter's numbers pointed at what to fix next. When a redesign inadvertently took something away, the Scorecard caught it within a quarter.</p>
+          <div class="cs-sc-eyebrow">What This Built</div>
+          <h2 class="cs-sc-h2">A common language for quality across a 300-team organisation.</h2>
+          <p class="cs-sc-intro">Before the Scorecard, there was no shared way to answer "is this product getting better?" I built the measurement system, defined the four metrics, wrote the instrumentation guide, and designed the experience teams use to track their own progress. What started as a pilot became standard practice across Cargill's product organisation.</p>
           <div class="cs-sc-impact-grid">
             <div class="cs-sc-impact-left">
-              <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#6dbf8f;margin-bottom:10px">UX Health</div>
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#6dbf8f;margin-bottom:10px">Sample result</div>
               <div class="cs-sc-impact-score">75 <span style="font-size:22px;font-weight:500;color:rgba(255,255,255,0.4)">/ 100</span></div>
               <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
                 <div class="cs-sc-band-pill">Good</div>
                 <div class="cs-sc-delta"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> +8</div>
               </div>
-              <div class="cs-sc-impact-score-sub">Change since Q2</div>
+              <div class="cs-sc-impact-score-sub">Order Portal (illustrative)</div>
             </div>
             <div class="cs-sc-impact-cell">
               <div class="cs-sc-impact-cell-label">Usability</div>
@@ -5970,38 +6195,74 @@
         </div>
       </section>
 
-      <!-- WHY IT MATTERS -->
+      <!-- WHY IT MATTERS - case study narrative -->
       <section class="cs-sc-section cream">
         <div class="cs-sc-inner">
-          <div class="cs-sc-eyebrow">Why It Matters</div>
-          <h2 class="cs-sc-h2">Evidence for your team. Clarity for leaders. Better products for Cargill.</h2>
+          <div class="cs-sc-eyebrow">What I Learned</div>
+          <h2 class="cs-sc-h2">Scaling UX is not about hiring more designers. It is about giving every team a way to see what they cannot see yet.</h2>
           <div class="cs-sc-why">
             <div class="cs-sc-why-card">
               <div class="cs-sc-why-bar"></div>
-              <div class="cs-sc-why-title">For your team</div>
-              <ul class="cs-sc-why-list">
-                <li>Prove your impact: turn "we think it's better" into "it is better, by this much."</li>
-                <li>Spot problems early, before they become complaints.</li>
-                <li>Decide with evidence where the next hour of effort helps most.</li>
-                <li>Show stakeholders a trend, not a list of tickets.</li>
-              </ul>
+              <div class="cs-sc-why-title">The constraint became the design brief</div>
+              <p class="cs-sc-why-para">At the scale Cargill operates, a centralised research team could not keep pace with hundreds of products shipping every quarter. The only way to scale UX quality was to put measurement directly in the hands of product teams. The harder design problem was not the scorecard itself -- it was making data collection feel lightweight enough that teams with no research background would actually do it.</p>
             </div>
             <div class="cs-sc-why-card">
               <div class="cs-sc-why-bar"></div>
-              <div class="cs-sc-why-title">For leaders</div>
-              <ul class="cs-sc-why-list">
-                <li>One language for UX across ~300 products: the same four measures everywhere.</li>
-                <li>See where to invest, and which products others can learn from.</li>
-                <li>Back the work with numbers when you talk about experience quality.</li>
-              </ul>
+              <div class="cs-sc-why-title">Adoption required reducing the activation energy</div>
+              <p class="cs-sc-why-para">Most measurement programmes fail because the first step is too high. I designed the Scorecard so a team's first reading could come from whatever data they already had. No new tooling, no specialist skills. The first score became the hook: once a team had a baseline number, they wanted to know if it moved. That curiosity carried the habit.</p>
             </div>
             <div class="cs-sc-why-card">
               <div class="cs-sc-why-bar"></div>
-              <div class="cs-sc-why-title">For Cargill</div>
-              <ul class="cs-sc-why-list">
-                <li>Easier products help people work faster with fewer errors, in an office, on a plant floor, or in the field.</li>
-                <li>Teams that share what they measure learn from each other, so the whole company improves faster.</li>
-              </ul>
+              <div class="cs-sc-why-title">What I would bring to your organisation</div>
+              <p class="cs-sc-why-para">If your teams are making decisions based on instinct rather than evidence, or if UX sits in a silo disconnected from product metrics, this kind of work is transferable. I know how to design measurement systems that people use, build the internal tooling that makes self-service UX credible, and create the culture shift that follows when teams can see their progress over time.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- UX SITE -->
+      <section class="cs-sc-section" style="background:#fff;padding:0">
+        <div class="cs-sc-ux-site-hero">
+          <div class="cs-sc-ux-site-overlay"></div>
+          <div class="cs-sc-ux-site-parallax-wrap">
+            <img class="cs-sc-ux-site-parallax-img" src="/ux-site/home.png" alt="UX site homepage" id="sc-parallax-img">
+          </div>
+          <div class="cs-sc-ux-site-hero-content">
+            <div class="cs-sc-eyebrow" style="color:#6dbf8f">The Wider System</div>
+            <h2 class="cs-sc-h2" style="color:#fff;max-width:700px">The Scorecard was one piece. The UX site is the whole picture.</h2>
+            <p style="font-size:18px;color:rgba(255,255,255,0.65);max-width:560px;line-height:1.6">Alongside the measurement work I designed and built the central resource hub for UX at Cargill -- the place every product team comes to learn, share and improve.</p>
+          </div>
+        </div>
+        <div class="cs-sc-inner" style="padding-top:72px;padding-bottom:88px">
+          <div class="cs-sc-ux-site-nav">
+            <div class="cs-sc-ux-site-nav-item">
+              <div class="cs-sc-ux-site-nav-num">01</div>
+              <div class="cs-sc-ux-site-nav-title">Getting Started</div>
+              <div class="cs-sc-ux-site-nav-body">Role-specific checklists for UX, Product, Engineering and everyone else. Pick your role, work through what applies, and your progress is saved as you go.</div>
+            </div>
+            <div class="cs-sc-ux-site-nav-item">
+              <div class="cs-sc-ux-site-nav-num">02</div>
+              <div class="cs-sc-ux-site-nav-title">Guides</div>
+              <div class="cs-sc-ux-site-nav-body">Short, plain-language articles on running usability tests, writing personas, mapping journeys and using Cargill's design system. Browse as cards or a list, filter by topic or search.</div>
+            </div>
+            <div class="cs-sc-ux-site-nav-item">
+              <div class="cs-sc-ux-site-nav-num">03</div>
+              <div class="cs-sc-ux-site-nav-title">Library</div>
+              <div class="cs-sc-ux-site-nav-body">Research studies, personas and journey maps shared by teams across the organisation. Before starting new research, teams see what others already know.</div>
+            </div>
+            <div class="cs-sc-ux-site-nav-item">
+              <div class="cs-sc-ux-site-nav-num">04</div>
+              <div class="cs-sc-ux-site-nav-title">Contribute</div>
+              <div class="cs-sc-ux-site-nav-body">Teams add their own research in a few minutes. A Claude skill walks through the work one question at a time and writes it up ready to review and publish.</div>
+            </div>
+          </div>
+          <div class="cs-sc-ux-site-screens">
+            <div class="cs-sc-ux-site-screen-main">
+              <img src="/ux-site/scorecard.png" alt="Scorecard sample view" style="width:100%;border-radius:12px;box-shadow:0 8px 40px rgba(0,0,0,0.12)">
+            </div>
+            <div class="cs-sc-ux-site-screen-side">
+              <img src="/ux-site/guides.png" alt="Guides page" style="width:100%;border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,0.1);margin-bottom:16px">
+              <img src="/ux-site/library.png" alt="Library page" style="width:100%;border-radius:10px;box-shadow:0 4px 24px rgba(0,0,0,0.1)">
             </div>
           </div>
         </div>
@@ -6010,24 +6271,24 @@
       <!-- WHAT IT TAKES -->
       <section class="cs-sc-section dark">
         <div class="cs-sc-inner">
-          <div class="cs-sc-eyebrow">What It Takes</div>
-          <h2 class="cs-sc-h2">A first score needs only a few results.</h2>
-          <p class="cs-sc-intro">Teams start with whatever data they have. I designed the system to be deliberately light so it fits alongside existing work, not on top of it.</p>
+          <div class="cs-sc-eyebrow">The Approach</div>
+          <h2 class="cs-sc-h2">Design the system so teams with no UX background can still use it well.</h2>
+          <p class="cs-sc-intro">The hardest part of this work was not any single artefact. It was designing for adoption at scale -- keeping every entry point low-friction so a product manager with no research experience could get genuine value on day one.</p>
           <div class="cs-sc-steps">
             <div class="cs-sc-step">
               <div class="cs-sc-step-num">1</div>
-              <div class="cs-sc-step-title">Set up</div>
-              <div class="cs-sc-step-body">Name your product and choose the key pages and journeys that matter most to your users.</div>
+              <div class="cs-sc-step-title">Start with the floor, not the ceiling</div>
+              <div class="cs-sc-step-body">I designed every tool to work with whatever a team already had. The first reading of a scorecard, the first entry in the library, the first completed checklist -- each was made as short as possible so momentum could build from there.</div>
             </div>
             <div class="cs-sc-step">
               <div class="cs-sc-step-num">2</div>
-              <div class="cs-sc-step-title">Measure</div>
-              <div class="cs-sc-step-body">Once a quarter, add your results. The Scorecard calculates the health score and writes a plain-language summary.</div>
+              <div class="cs-sc-step-title">Make the value visible immediately</div>
+              <div class="cs-sc-step-body">A team that enters two numbers and gets a score wants to come back next quarter to see if it moved. I engineered the feedback loop so the reward for contributing was instant and legible, not deferred.</div>
             </div>
             <div class="cs-sc-step">
               <div class="cs-sc-step-num">3</div>
-              <div class="cs-sc-step-title">Review and act</div>
-              <div class="cs-sc-step-body">Read the summary, choose one or two improvements, and measure again next quarter. Progress is a shape on a page.</div>
+              <div class="cs-sc-step-title">Build the culture alongside the tools</div>
+              <div class="cs-sc-step-body">The site and the scorecard are infrastructure. The real work was coaching teams, running walkthroughs, and creating enough early wins that the practice spread by word of mouth rather than mandate.</div>
             </div>
           </div>
         </div>
@@ -6178,6 +6439,19 @@
         area.style.transform = 'translateY(0)';
       }
       scDrawChart('usability');
+
+      // Parallax on UX site hero image
+      const parallaxImg = document.getElementById('sc-parallax-img');
+      if (parallaxImg) {
+        const onScroll = () => {
+          const wrap = parallaxImg.closest('.cs-sc-ux-site-hero');
+          if (!wrap) return;
+          const rect = wrap.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(1, 1 - (rect.bottom / (window.innerHeight + rect.height))));
+          parallaxImg.style.transform = `translateY(${pct * 12}%)`;
+        };
+        window.addEventListener('scroll', onScroll, { passive: true });
+      }
     }
 
     let sproutMcpTimer = null;
