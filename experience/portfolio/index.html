@@ -2493,6 +2493,146 @@
       .cs-at-impact { grid-template-columns: 1fr; }
     }
 
+    /* ── Scaling UX / Scorecard layout ─────────────────────────── */
+    :root { --sc-green: #0d3922; --sc-green-mid: #1a5c38; --sc-accent: #3a8c5c; --sc-cream: #f4f3ef; --sc-text: #1a1a18; }
+    body.cs-scorecard-layout .cs-lead { border-bottom: none; padding: 56px 60px 24px; }
+    body.cs-scorecard-layout .cs-body-white { padding-bottom: 0; }
+    .cs-sc-inner { max-width: 1100px; margin: 0 auto; padding: 0 48px; }
+    .cs-sc-section { padding: 80px 0 88px; }
+    .cs-sc-section.dark { background: var(--sc-green); }
+    .cs-sc-section.cream { background: var(--sc-cream); }
+    .cs-sc-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--sc-accent); margin-bottom: 16px; }
+    .cs-sc-section.dark .cs-sc-eyebrow { color: #6dbf8f; }
+    .cs-sc-h2 { font-size: clamp(32px, 4vw, 52px); font-weight: 700; line-height: 1.1; color: var(--sc-text); margin-bottom: 20px; }
+    .cs-sc-section.dark .cs-sc-h2 { color: #fff; }
+    .cs-sc-intro { font-size: 18px; line-height: 1.65; color: #555; max-width: 640px; margin-bottom: 48px; }
+    .cs-sc-section.dark .cs-sc-intro { color: rgba(255,255,255,0.65); }
+
+    /* Hero */
+    .cs-sc-hero { position: relative; overflow: hidden; background: var(--sc-green); min-height: 520px; display: flex; align-items: flex-end; }
+    .cs-sc-hero-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; }
+    .cs-sc-hero-inner { position: relative; z-index: 1; padding: 60px 48px; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .cs-sc-hero-label { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #6dbf8f; margin-bottom: 16px; }
+    .cs-sc-hero-h1 { font-size: clamp(36px, 5vw, 64px); font-weight: 700; line-height: 1.08; color: #fff; max-width: 760px; margin-bottom: 20px; }
+    .cs-sc-hero-sub { font-size: 18px; color: rgba(255,255,255,0.65); max-width: 540px; }
+
+    /* Health score panel */
+    .cs-sc-health-panel { background: rgba(13,57,34,0.92); backdrop-filter: blur(12px); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 24px 28px; margin-top: 40px; display: inline-flex; align-items: center; gap: 32px; }
+    .cs-sc-health-num { font-size: 56px; font-weight: 800; color: #fff; line-height: 1; }
+    .cs-sc-health-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.5); margin-bottom: 6px; }
+    .cs-sc-health-band { display: inline-flex; align-items: center; gap: 8px; }
+    .cs-sc-band-pill { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 20px; border: 1.5px solid #6dbf8f; color: #6dbf8f; }
+    .cs-sc-delta { font-size: 14px; font-weight: 700; color: #6dbf8f; display: flex; align-items: center; gap: 4px; }
+
+    /* Problem cards */
+    .cs-sc-problems { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 40px; }
+    .cs-sc-problem-card { background: #fff; border: 1px solid #e8e8e2; border-radius: 14px; padding: 28px 28px 32px; }
+    .cs-sc-problem-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--sc-accent); margin-bottom: 16px; }
+    .cs-sc-problem-title { font-size: 16px; font-weight: 700; color: var(--sc-text); margin-bottom: 10px; }
+    .cs-sc-problem-body { font-size: 14px; line-height: 1.6; color: #666; }
+
+    /* Pillars */
+    .cs-sc-pillars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+    .cs-sc-pillar { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; padding: 28px; }
+    .cs-sc-pillar-num { width: 36px; height: 36px; border-radius: 50%; background: rgba(109,191,143,0.2); border: 1.5px solid #6dbf8f; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #6dbf8f; margin-bottom: 18px; }
+    .cs-sc-pillar-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+    .cs-sc-pillar-body { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.55); }
+
+    /* Interactive scorecard */
+    .cs-sc-card { background: #fff; border: 1px solid #e0e0d8; border-radius: 20px; overflow: hidden; box-shadow: 0 4px 32px rgba(0,0,0,0.07); }
+    .cs-sc-card-header { background: var(--sc-green); padding: 24px 28px; }
+    .cs-sc-card-hl { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #6dbf8f; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+    .cs-sc-card-score-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+    .cs-sc-card-score { font-size: 48px; font-weight: 800; color: #fff; line-height: 1; }
+    .cs-sc-card-score span { font-size: 18px; font-weight: 500; color: rgba(255,255,255,0.5); }
+    .cs-sc-card-desc { font-size: 13px; color: rgba(255,255,255,0.6); line-height: 1.5; max-width: 320px; }
+    .cs-sc-metrics { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #e8e8e2; }
+    .cs-sc-metric { padding: 20px 22px; cursor: pointer; border-right: 1px solid #e8e8e2; transition: background 0.15s; position: relative; }
+    .cs-sc-metric:last-child { border-right: none; }
+    .cs-sc-metric:hover { background: #f7f7f4; }
+    .cs-sc-metric.active { background: #f0f7f3; }
+    .cs-sc-metric.active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 3px; background: var(--sc-accent); }
+    .cs-sc-metric-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: #999; margin-bottom: 8px; }
+    .cs-sc-metric-val { font-size: 28px; font-weight: 800; color: var(--sc-text); line-height: 1; }
+    .cs-sc-metric-delta { font-size: 13px; font-weight: 600; margin-top: 6px; display: flex; align-items: center; gap: 4px; }
+    .cs-sc-metric-delta.up { color: var(--sc-accent); }
+    .cs-sc-metric-delta.down { color: #c0392b; }
+    .cs-sc-chart-area { padding: 28px 28px 24px; border-top: 1px solid #e8e8e2; display: none; }
+    .cs-sc-chart-area.visible { display: block; }
+    .cs-sc-chart-title { font-size: 14px; font-weight: 700; color: var(--sc-text); margin-bottom: 4px; }
+    .cs-sc-chart-sub { font-size: 12px; color: #999; margin-bottom: 20px; }
+    .cs-sc-chart-svg { width: 100%; overflow: visible; }
+    .cs-sc-quarters { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-top: 24px; border-top: 1px solid #e8e8e2; padding-top: 24px; }
+    .cs-sc-quarter-card { border-radius: 10px; border: 1.5px solid #e0e0d8; padding: 16px; }
+    .cs-sc-quarter-card.current { border-color: var(--sc-accent); }
+    .cs-sc-quarter-label { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--sc-accent); margin-bottom: 8px; }
+    .cs-sc-quarter-title { font-size: 14px; font-weight: 700; color: var(--sc-text); margin-bottom: 6px; }
+    .cs-sc-quarter-body { font-size: 12px; color: #777; line-height: 1.5; }
+
+    /* Photo grid */
+    .cs-sc-photos { display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 240px 240px; gap: 12px; margin-top: 48px; border-radius: 16px; overflow: hidden; }
+    .cs-sc-photo { object-fit: cover; width: 100%; height: 100%; display: block; }
+    .cs-sc-photo-tall { grid-row: span 2; }
+
+    /* Impact */
+    .cs-sc-impact-grid { display: grid; grid-template-columns: auto repeat(4, 1fr); gap: 1px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); border-radius: 16px; overflow: hidden; margin-top: 40px; }
+    .cs-sc-impact-left { background: rgba(255,255,255,0.04); padding: 32px 28px; display: flex; flex-direction: column; justify-content: center; }
+    .cs-sc-impact-score { font-size: 56px; font-weight: 800; color: #fff; line-height: 1; }
+    .cs-sc-impact-score-sub { font-size: 14px; color: rgba(255,255,255,0.5); margin-top: 6px; }
+    .cs-sc-impact-cell { background: rgba(255,255,255,0.04); padding: 24px 20px; }
+    .cs-sc-impact-cell-label { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.4); margin-bottom: 10px; }
+    .cs-sc-impact-cell-val { font-size: 32px; font-weight: 800; color: #fff; line-height: 1; margin-bottom: 6px; }
+    .cs-sc-impact-cell-delta { font-size: 13px; font-weight: 600; color: #6dbf8f; }
+    .cs-sc-impact-cell-delta.neg { color: #6dbf8f; }
+
+    /* Why it matters */
+    .cs-sc-why { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 40px; }
+    .cs-sc-why-card { border-radius: 14px; border: 1px solid #e0e0d8; padding: 28px; }
+    .cs-sc-why-bar { width: 32px; height: 3px; background: var(--sc-accent); border-radius: 2px; margin-bottom: 20px; }
+    .cs-sc-why-title { font-size: 16px; font-weight: 700; color: var(--sc-text); margin-bottom: 14px; }
+    .cs-sc-why-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .cs-sc-why-list li { font-size: 14px; line-height: 1.55; color: #555; padding-left: 18px; position: relative; }
+    .cs-sc-why-list li::before { content: ''; position: absolute; left: 0; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--sc-accent); }
+
+    /* Steps */
+    .cs-sc-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 40px; }
+    .cs-sc-step { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 28px; }
+    .cs-sc-step-num { width: 36px; height: 36px; border-radius: 50%; background: var(--sc-accent); display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; color: #fff; margin-bottom: 18px; }
+    .cs-sc-step-title { font-size: 15px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+    .cs-sc-step-body { font-size: 14px; line-height: 1.6; color: rgba(255,255,255,0.55); }
+
+    /* CTA */
+    .cs-sc-cta { background: var(--sc-green); border-radius: 20px; padding: 56px 48px; display: grid; grid-template-columns: 1fr auto; gap: 40px; align-items: center; margin-top: 48px; overflow: hidden; position: relative; }
+    .cs-sc-cta-img { position: absolute; right: 0; top: 0; bottom: 0; width: 40%; object-fit: cover; opacity: 0.25; }
+    .cs-sc-cta-content { position: relative; z-index: 1; }
+    .cs-sc-cta-h2 { font-size: 32px; font-weight: 700; color: #fff; line-height: 1.2; margin-bottom: 24px; }
+    .cs-sc-cta-items { display: flex; flex-direction: column; gap: 12px; }
+    .cs-sc-cta-item { font-size: 15px; color: rgba(255,255,255,0.75); }
+    .cs-sc-cta-item strong { color: #fff; }
+    .cs-sc-cta-link { font-size: 14px; font-weight: 600; color: #6dbf8f; margin-top: 28px; display: block; letter-spacing: 0.03em; }
+
+    @media (max-width: 900px) {
+      body.cs-scorecard-layout .cs-lead { padding: 40px 24px 20px; }
+      .cs-sc-inner { padding: 0 24px; }
+      .cs-sc-section { padding: 56px 0 64px; }
+      .cs-sc-hero-inner { padding: 40px 24px; }
+      .cs-sc-problems { grid-template-columns: 1fr; }
+      .cs-sc-pillars { grid-template-columns: 1fr; }
+      .cs-sc-metrics { grid-template-columns: 1fr 1fr; }
+      .cs-sc-metric:nth-child(2) { border-right: none; }
+      .cs-sc-metric:nth-child(3) { border-top: 1px solid #e8e8e2; }
+      .cs-sc-metric:nth-child(4) { border-top: 1px solid #e8e8e2; border-right: none; }
+      .cs-sc-photos { grid-template-columns: 1fr 1fr; grid-template-rows: 180px 180px; }
+      .cs-sc-photo-tall { grid-row: span 1; }
+      .cs-sc-impact-grid { grid-template-columns: 1fr 1fr; }
+      .cs-sc-impact-left { grid-column: span 2; }
+      .cs-sc-why { grid-template-columns: 1fr; }
+      .cs-sc-steps { grid-template-columns: 1fr; }
+      .cs-sc-quarters { grid-template-columns: 1fr 1fr; }
+      .cs-sc-cta { grid-template-columns: 1fr; }
+      .cs-sc-health-panel { flex-direction: column; align-items: flex-start; gap: 16px; }
+    }
+
     /* "Built for Figma" craft section: Apple-style horizontal media carousel */
     .cs-sprout-figma { padding: 90px 0 96px; background: #f6f6f6; }
     .cs-sprout-figma-inner { max-width: 1400px; margin: 0 auto; padding: 0 40px; }
@@ -3532,8 +3672,21 @@
         bodyEl.style.display = 'none';
         showcaseEl.style.display = 'none';
         document.body.classList.add('cs-nc4-layout');
-        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout'].forEach(c => document.body.classList.remove(c));
+        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-scorecard-layout'].forEach(c => document.body.classList.remove(c));
         stopSproutMcpTyper();
+        buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
+        window.scrollTo(0, 0);
+        return;
+      }
+      if (project.customLayout === 'scorecard') {
+        document.getElementById('cs-lead-text').textContent = project.intro || '';
+        customEl.innerHTML = renderScorecardLayout();
+        bodyEl.style.display = 'none';
+        showcaseEl.style.display = 'none';
+        document.body.classList.add('cs-scorecard-layout');
+        ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-nc4-layout'].forEach(c => document.body.classList.remove(c));
+        stopSproutMcpTyper();
+        setTimeout(() => initScorecardInteractive(), 100);
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
         window.scrollTo(0, 0);
         return;
@@ -3561,6 +3714,7 @@
       document.body.classList.remove('cs-thrivent-layout');
       document.body.classList.remove('cs-assetrac-layout');
       document.body.classList.remove('cs-nc4-layout');
+      document.body.classList.remove('cs-scorecard-layout');
       stopSproutMcpTyper();
       customEl.innerHTML = '';
       bodyEl.style.display = '';
@@ -5602,6 +5756,375 @@
         </div>
       </section>
       `;
+    }
+
+    function renderScorecardLayout() {
+      return `
+      <!-- HERO -->
+      <section class="cs-sc-hero">
+        <img class="cs-sc-hero-img" src="/scorecard/sc-10.jpg" alt="Cargill workers using a tablet in the field">
+        <div class="cs-sc-hero-inner">
+          <div class="cs-sc-hero-label">Scaling UX &nbsp;·&nbsp; Cargill</div>
+          <h1 class="cs-sc-hero-h1">Know how your product feels to use. Then prove you made it better.</h1>
+          <p class="cs-sc-hero-sub">One clear picture of your user experience, tracked quarter by quarter, in plain language.</p>
+          <div class="cs-sc-health-panel">
+            <div>
+              <div class="cs-sc-health-label">UX Health</div>
+              <div class="cs-sc-health-num">75 <span style="font-size:22px;font-weight:500;color:rgba(255,255,255,0.4)">out of 100</span></div>
+            </div>
+            <div class="cs-sc-health-band">
+              <div class="cs-sc-band-pill">Good</div>
+              <div class="cs-sc-delta">
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M6 2L10 8H2L6 2Z" fill="currentColor"/></svg>
+                +8
+              </div>
+            </div>
+            <div style="font-size:13px;color:rgba(255,255,255,0.4);max-width:220px;line-height:1.5">Built from 6 results for FY27 Q3, across Feel, Do, and Struggle.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROBLEM -->
+      <section class="cs-sc-section cream">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">The Problem</div>
+          <h2 class="cs-sc-h2">Every team ships improvements. Very few can prove they worked.</h2>
+          <p class="cs-sc-intro">With ~300 product teams at Cargill, design decisions were driven by gut feeling. Good work went unseen, problems hid until they became complaints, and there was no shared language for experience quality.</p>
+          <div class="cs-sc-problems">
+            <div class="cs-sc-problem-card">
+              <div class="cs-sc-problem-dot"></div>
+              <div class="cs-sc-problem-title">Opinions fill the gap</div>
+              <div class="cs-sc-problem-body">One stakeholder says the checkout is fine. Another says it is confusing. Nobody has a number.</div>
+            </div>
+            <div class="cs-sc-problem-card">
+              <div class="cs-sc-problem-dot"></div>
+              <div class="cs-sc-problem-title">Good work goes unseen</div>
+              <div class="cs-sc-problem-body">A team fixes the most frustrating screens, and the effort disappears into the next release.</div>
+            </div>
+            <div class="cs-sc-problem-card">
+              <div class="cs-sc-problem-dot"></div>
+              <div class="cs-sc-problem-title">Problems hide</div>
+              <div class="cs-sc-problem-body">A fall in satisfaction or a rise in abandoned tasks goes unnoticed until people stop trusting the product.</div>
+            </div>
+            <div class="cs-sc-problem-card">
+              <div class="cs-sc-problem-dot"></div>
+              <div class="cs-sc-problem-title">No common yardstick</div>
+              <div class="cs-sc-problem-body">Every product is measured differently, so leaders cannot compare and teams cannot learn from each other.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- THE ANSWER -->
+      <section class="cs-sc-section dark">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">The Answer</div>
+          <h2 class="cs-sc-h2">One score. Four numbers. Every quarter.</h2>
+          <p class="cs-sc-intro">The UX Scorecard gives every Cargill product team one clear picture of their user experience. I designed it so teams could self-assess, baseline where they are today, and track improvement over time -- without needing a research team to run it.</p>
+          <div class="cs-sc-pillars">
+            <div class="cs-sc-pillar">
+              <div class="cs-sc-pillar-num">1</div>
+              <div class="cs-sc-pillar-title">Baseline first</div>
+              <div class="cs-sc-pillar-body">You cannot show improvement without a starting point. The first score anchors everything that follows.</div>
+            </div>
+            <div class="cs-sc-pillar">
+              <div class="cs-sc-pillar-num">2</div>
+              <div class="cs-sc-pillar-title">The same measures for everyone</div>
+              <div class="cs-sc-pillar-body">Products across Cargill use the same four measures, so results mean the same thing everywhere and leaders can compare.</div>
+            </div>
+            <div class="cs-sc-pillar">
+              <div class="cs-sc-pillar-num">3</div>
+              <div class="cs-sc-pillar-title">Plain language over dashboards</div>
+              <div class="cs-sc-pillar-body">Every number comes with what it means and why it matters. Teams get a summary they can act on, not just a chart.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERACTIVE SCORECARD -->
+      <section class="cs-sc-section cream">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">What You See</div>
+          <h2 class="cs-sc-h2">A scorecard a leader can read in two seconds and a team can trace to its parts.</h2>
+          <p class="cs-sc-intro">Click any metric below to see how it trended over four quarters. The same interactive view each team sees quarter by quarter.</p>
+
+          <div class="cs-sc-card">
+            <div class="cs-sc-card-header">
+              <div class="cs-sc-card-hl">
+                <svg width="8" height="8" viewBox="0 0 8 8"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>
+                UX Health &nbsp;·&nbsp; Order Portal (illustrative)
+              </div>
+              <div class="cs-sc-card-score-row">
+                <div class="cs-sc-card-score">75 <span>out of 100</span></div>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="cs-sc-band-pill">Good</div>
+                  <div class="cs-sc-delta"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> +8</div>
+                </div>
+                <div class="cs-sc-card-desc">Built from 6 results for FY27 Q3, across Feel, Do, and Struggle. Accessibility not yet scored.</div>
+              </div>
+            </div>
+            <div class="cs-sc-metrics">
+              <div class="cs-sc-metric active" data-sc-metric="usability" onclick="scSelectMetric('usability')">
+                <div class="cs-sc-metric-label">Usability</div>
+                <div class="cs-sc-metric-val">74</div>
+                <div class="cs-sc-metric-delta up"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> +5</div>
+              </div>
+              <div class="cs-sc-metric" data-sc-metric="dropoff" onclick="scSelectMetric('dropoff')">
+                <div class="cs-sc-metric-label">Drop-off</div>
+                <div class="cs-sc-metric-val">26%</div>
+                <div class="cs-sc-metric-delta up"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> -5 pts</div>
+              </div>
+              <div class="cs-sc-metric" data-sc-metric="friction" onclick="scSelectMetric('friction')">
+                <div class="cs-sc-metric-label">Friction</div>
+                <div class="cs-sc-metric-val">2.4%</div>
+                <div class="cs-sc-metric-delta up"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> -1.2 pts</div>
+              </div>
+              <div class="cs-sc-metric" data-sc-metric="adoption" onclick="scSelectMetric('adoption')">
+                <div class="cs-sc-metric-label">Adoption</div>
+                <div class="cs-sc-metric-val">1,180</div>
+                <div class="cs-sc-metric-delta up"><svg width="10" height="10" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> +170</div>
+              </div>
+            </div>
+            <div class="cs-sc-chart-area visible" id="sc-chart-area">
+              <div class="cs-sc-chart-title" id="sc-chart-title">Usability, by quarter</div>
+              <div class="cs-sc-chart-sub">How usable people find it. Higher is better. Industry average 68; 80 or more is good.</div>
+              <svg class="cs-sc-chart-svg" id="sc-chart-svg" height="160" viewBox="0 0 800 160" preserveAspectRatio="none"></svg>
+              <div class="cs-sc-quarters">
+                <div class="cs-sc-quarter-card">
+                  <div class="cs-sc-quarter-label">FY26 Q4 &nbsp;·&nbsp; Starting point</div>
+                  <div class="cs-sc-quarter-title">First baseline</div>
+                  <div class="cs-sc-quarter-body">Users struggled to finish an order. First reading set priorities.</div>
+                </div>
+                <div class="cs-sc-quarter-card">
+                  <div class="cs-sc-quarter-label">FY27 Q1</div>
+                  <div class="cs-sc-quarter-title">Simplified the order form</div>
+                  <div class="cs-sc-quarter-body">Tested with 5 users. Usability +5, task success +8 points.</div>
+                </div>
+                <div class="cs-sc-quarter-card">
+                  <div class="cs-sc-quarter-label">FY27 Q2</div>
+                  <div class="cs-sc-quarter-title">New navigation shipped</div>
+                  <div class="cs-sc-quarter-body">Usability rose but satisfaction dipped. The team investigated.</div>
+                </div>
+                <div class="cs-sc-quarter-card current">
+                  <div class="cs-sc-quarter-label">FY27 Q3 &nbsp;·&nbsp; Latest</div>
+                  <div class="cs-sc-quarter-title">Fixed top errors, restored shortcuts</div>
+                  <div class="cs-sc-quarter-body">Satisfaction recovered to 4.1, the best yet.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p style="font-size:12px;color:#aaa;margin-top:16px;text-align:center">Order Portal is an invented example. All figures are illustrative.</p>
+        </div>
+      </section>
+
+      <!-- PHOTOS -->
+      <section class="cs-sc-section" style="background:#fff;padding:60px 0">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-photos">
+            <img class="cs-sc-photo cs-sc-photo-tall" src="/scorecard/sc-14.jpg" alt="Cargill worker in the field">
+            <img class="cs-sc-photo" src="/scorecard/sc-11.jpg" alt="Warehouse workers">
+            <img class="cs-sc-photo" src="/scorecard/sc-13.jpg" alt="Plant floor team">
+            <img class="cs-sc-photo" src="/scorecard/sc-16.jpg" alt="Team at laptops">
+            <img class="cs-sc-photo" src="/scorecard/sc-18.jpg" alt="Office team">
+          </div>
+        </div>
+      </section>
+
+      <!-- IMPACT -->
+      <section class="cs-sc-section dark">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">The Result, One Year On</div>
+          <h2 class="cs-sc-h2">From guesswork to a score that climbed 16 points.</h2>
+          <p class="cs-sc-intro">The Order Portal team started with a first baseline. Each quarter's numbers pointed at what to fix next. When a redesign inadvertently took something away, the Scorecard caught it within a quarter.</p>
+          <div class="cs-sc-impact-grid">
+            <div class="cs-sc-impact-left">
+              <div style="font-size:11px;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;color:#6dbf8f;margin-bottom:10px">UX Health</div>
+              <div class="cs-sc-impact-score">75 <span style="font-size:22px;font-weight:500;color:rgba(255,255,255,0.4)">/ 100</span></div>
+              <div style="margin-top:10px;display:flex;gap:10px;align-items:center">
+                <div class="cs-sc-band-pill">Good</div>
+                <div class="cs-sc-delta"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 2L10 8H2Z" fill="currentColor"/></svg> +8</div>
+              </div>
+              <div class="cs-sc-impact-score-sub">Change since Q2</div>
+            </div>
+            <div class="cs-sc-impact-cell">
+              <div class="cs-sc-impact-cell-label">Usability</div>
+              <div class="cs-sc-impact-cell-val">74</div>
+              <div class="cs-sc-impact-cell-delta">▲ +5 this quarter<br><span style="color:rgba(255,255,255,0.35);font-size:11px">+16 since baseline</span></div>
+            </div>
+            <div class="cs-sc-impact-cell">
+              <div class="cs-sc-impact-cell-label">Drop-off</div>
+              <div class="cs-sc-impact-cell-val">26%</div>
+              <div class="cs-sc-impact-cell-delta neg">▼ -5 pts this quarter</div>
+            </div>
+            <div class="cs-sc-impact-cell">
+              <div class="cs-sc-impact-cell-label">Friction</div>
+              <div class="cs-sc-impact-cell-val">2.4%</div>
+              <div class="cs-sc-impact-cell-delta neg">▼ -1.2 pts this quarter</div>
+            </div>
+            <div class="cs-sc-impact-cell">
+              <div class="cs-sc-impact-cell-label">Adoption</div>
+              <div class="cs-sc-impact-cell-val">1,180</div>
+              <div class="cs-sc-impact-cell-delta">▲ +170 this quarter</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHY IT MATTERS -->
+      <section class="cs-sc-section cream">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">Why It Matters</div>
+          <h2 class="cs-sc-h2">Evidence for your team. Clarity for leaders. Better products for Cargill.</h2>
+          <div class="cs-sc-why">
+            <div class="cs-sc-why-card">
+              <div class="cs-sc-why-bar"></div>
+              <div class="cs-sc-why-title">For your team</div>
+              <ul class="cs-sc-why-list">
+                <li>Prove your impact: turn "we think it's better" into "it is better, by this much."</li>
+                <li>Spot problems early, before they become complaints.</li>
+                <li>Decide with evidence where the next hour of effort helps most.</li>
+                <li>Show stakeholders a trend, not a list of tickets.</li>
+              </ul>
+            </div>
+            <div class="cs-sc-why-card">
+              <div class="cs-sc-why-bar"></div>
+              <div class="cs-sc-why-title">For leaders</div>
+              <ul class="cs-sc-why-list">
+                <li>One language for UX across ~300 products: the same four measures everywhere.</li>
+                <li>See where to invest, and which products others can learn from.</li>
+                <li>Back the work with numbers when you talk about experience quality.</li>
+              </ul>
+            </div>
+            <div class="cs-sc-why-card">
+              <div class="cs-sc-why-bar"></div>
+              <div class="cs-sc-why-title">For Cargill</div>
+              <ul class="cs-sc-why-list">
+                <li>Easier products help people work faster with fewer errors, in an office, on a plant floor, or in the field.</li>
+                <li>Teams that share what they measure learn from each other, so the whole company improves faster.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WHAT IT TAKES -->
+      <section class="cs-sc-section dark">
+        <div class="cs-sc-inner">
+          <div class="cs-sc-eyebrow">What It Takes</div>
+          <h2 class="cs-sc-h2">A first score needs only a few results.</h2>
+          <p class="cs-sc-intro">Teams start with whatever data they have. I designed the system to be deliberately light so it fits alongside existing work, not on top of it.</p>
+          <div class="cs-sc-steps">
+            <div class="cs-sc-step">
+              <div class="cs-sc-step-num">1</div>
+              <div class="cs-sc-step-title">Set up</div>
+              <div class="cs-sc-step-body">Name your product and choose the key pages and journeys that matter most to your users.</div>
+            </div>
+            <div class="cs-sc-step">
+              <div class="cs-sc-step-num">2</div>
+              <div class="cs-sc-step-title">Measure</div>
+              <div class="cs-sc-step-body">Once a quarter, add your results. The Scorecard calculates the health score and writes a plain-language summary.</div>
+            </div>
+            <div class="cs-sc-step">
+              <div class="cs-sc-step-num">3</div>
+              <div class="cs-sc-step-title">Review and act</div>
+              <div class="cs-sc-step-body">Read the summary, choose one or two improvements, and measure again next quarter. Progress is a shape on a page.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+      `;
+    }
+
+    const SC_DATA = {
+      usability: {
+        title: 'Usability, by quarter',
+        sub: 'How usable people find it. Higher is better. Industry average 68; 80 or more is good.',
+        points: [58, 63, 69, 74],
+        labels: ['FY26 Q4', 'FY27 Q1', 'FY27 Q2', 'FY27 Q3'],
+        invert: false,
+        fmt: v => v,
+      },
+      dropoff: {
+        title: 'Drop-off rate, by quarter',
+        sub: 'Percentage of people who start a key journey but do not finish it. Lower is better.',
+        points: [31, 29, 28, 26],
+        labels: ['FY26 Q4', 'FY27 Q1', 'FY27 Q2', 'FY27 Q3'],
+        invert: true,
+        fmt: v => v + '%',
+      },
+      friction: {
+        title: 'Friction rate, by quarter',
+        sub: 'Share of sessions with rage clicks or repeated failed interactions. Lower is better.',
+        points: [3.6, 3.2, 2.9, 2.4],
+        labels: ['FY26 Q4', 'FY27 Q1', 'FY27 Q2', 'FY27 Q3'],
+        invert: true,
+        fmt: v => v + '%',
+      },
+      adoption: {
+        title: 'Active users, by quarter',
+        sub: 'Number of customers using the product this quarter. Higher is better.',
+        points: [1010, 1060, 1110, 1180],
+        labels: ['FY26 Q4', 'FY27 Q1', 'FY27 Q2', 'FY27 Q3'],
+        invert: false,
+        fmt: v => v.toLocaleString(),
+      },
+    };
+
+    function scSelectMetric(metric) {
+      document.querySelectorAll('.cs-sc-metric').forEach(m => {
+        m.classList.toggle('active', m.dataset.scMetric === metric);
+      });
+      const area = document.getElementById('sc-chart-area');
+      if (area) area.classList.add('visible');
+      scDrawChart(metric);
+    }
+
+    function scDrawChart(metric) {
+      const svg = document.getElementById('sc-chart-svg');
+      const titleEl = document.getElementById('sc-chart-title');
+      if (!svg) return;
+      const data = SC_DATA[metric];
+      if (!data) return;
+      if (titleEl) titleEl.textContent = data.title;
+      const sub = svg.parentElement.querySelector('.cs-sc-chart-sub');
+      if (sub) sub.textContent = data.sub;
+
+      const pts = data.points;
+      const W = 800, H = 160, pad = { top: 24, bottom: 32, left: 40, right: 20 };
+      const minV = Math.min(...pts) - (Math.max(...pts) - Math.min(...pts)) * 0.3;
+      const maxV = Math.max(...pts) + (Math.max(...pts) - Math.min(...pts)) * 0.3;
+      const xOf = i => pad.left + i * ((W - pad.left - pad.right) / (pts.length - 1));
+      const yOf = v => pad.top + (1 - (v - minV) / (maxV - minV)) * (H - pad.top - pad.bottom);
+      const green = '#3a8c5c';
+
+      const pathD = pts.map((v, i) => `${i === 0 ? 'M' : 'L'}${xOf(i)},${yOf(v)}`).join(' ');
+      const areaD = pathD + ` L${xOf(pts.length-1)},${H - pad.bottom} L${xOf(0)},${H - pad.bottom} Z`;
+
+      let inner = `
+        <defs>
+          <linearGradient id="sc-grad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="${green}" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="${green}" stop-opacity="0"/>
+          </linearGradient>
+          <clipPath id="sc-clip-${metric}"><rect x="0" y="0" width="0" height="${H}"><animate attributeName="width" from="0" to="${W}" dur="0.7s" fill="freeze" begin="0s"/></rect></clipPath>
+        </defs>
+        <path d="${areaD}" fill="url(#sc-grad)" clip-path="url(#sc-clip-${metric})"/>
+        <path d="${pathD}" fill="none" stroke="${green}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" clip-path="url(#sc-clip-${metric})"/>
+        <line x1="${pad.left}" y1="${H - pad.bottom}" x2="${W - pad.right}" y2="${H - pad.bottom}" stroke="#e0e0d8" stroke-width="1"/>
+      `;
+      pts.forEach((v, i) => {
+        const x = xOf(i), y = yOf(v);
+        inner += `
+          <circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="${green}" stroke-width="2.5" clip-path="url(#sc-clip-${metric})"/>
+          <text x="${x}" y="${y - 10}" text-anchor="middle" font-size="12" font-weight="700" fill="${green}" font-family="system-ui">${data.fmt(v)}</text>
+          <text x="${x}" y="${H - pad.bottom + 16}" text-anchor="middle" font-size="11" fill="#aaa" font-family="system-ui">${data.labels[i]}</text>
+        `;
+      });
+      svg.innerHTML = inner;
+    }
+
+    function initScorecardInteractive() {
+      scDrawChart('usability');
     }
 
     let sproutMcpTimer = null;

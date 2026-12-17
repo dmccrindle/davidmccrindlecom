@@ -1,6 +1,20 @@
 // Portfolio project data
 export const projects = [
   {
+    slug: 'scorecard',
+    title: 'Scaling UX',
+    gridTitle: 'Scaling UX at Cargill',
+    description: 'A self-service UX measurement system that lets ~300 Cargill product teams baseline and track their experience quality quarter over quarter.',
+    company: 'Cargill',
+    tags: ['UX Strategy', 'Design Systems', 'Research', 'Measurement', 'Scale'],
+    thumbnail: '/scorecard/sc-10.jpg',
+    heroImg: '/scorecard/sc-10.jpg',
+    cardImg: '/scorecard/sc-10.jpg',
+    industry: 'food-agriculture',
+    cardColor: '#0d3922',
+    customLayout: 'scorecard',
+  },
+  {
     slug: 'cargill',
     title: 'Cargill',
     gridTitle: 'Cargill',
