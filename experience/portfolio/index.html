@@ -293,7 +293,7 @@
     .pf-featured-item { display: flex; flex-direction: column; cursor: pointer; border-radius: 16px; overflow: hidden; background: #111; transition: box-shadow 0.2s; max-width: 760px; }
     .pf-featured-item:hover { box-shadow: 0 12px 48px rgba(0,0,0,0.3); }
     .pf-featured-img-wrap { position: relative; overflow: hidden; height: 200px; flex-shrink: 0; }
-    .pf-featured-img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform 0.5s ease; display: block; }
+    .pf-featured-img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; display: block; }
     .pf-featured-item:hover .pf-featured-img { transform: scale(1.06); }
     .pf-featured-body { display: flex; flex-direction: row; align-items: flex-start; gap: 20px; padding: 20px 24px 24px; }
     .pf-featured-text { flex: 1; min-width: 0; }
@@ -3437,7 +3437,7 @@
           item.style.background = bgColor;
           item.innerHTML = `
             <div class="pf-featured-img-wrap">
-              ${imgSrc ? `<img class="pf-featured-img" src="${imgSrc}" alt="${p.title}">` : ''}
+              ${imgSrc ? `<img class="pf-featured-img" src="${imgSrc}" alt="${p.title}" style="object-position:${p.cardImgPosition || 'top center'}">` : ''}
             </div>
             <div class="pf-featured-body">
               <div class="pf-featured-text">
