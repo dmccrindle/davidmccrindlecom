@@ -6,6 +6,11 @@
       "permanent": true
     },
     {
+      "source": "/concert-archive/",
+      "destination": "/live-archive/",
+      "permanent": true
+    },
+    {
       "source": "/concert-archive/:path*",
       "destination": "/live-archive/:path*",
       "permanent": true
