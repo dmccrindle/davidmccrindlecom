@@ -1,0 +1,902 @@
+import '../analytics.js';
+import '../../css/live-archive.css';
+import { parseData, applyGeocodedCoords, esc } from '../concert-archive/data.js';
+import { setOnBatchComplete } from '../concert-archive/venue-geocode.js';
+import { themeFor, themeStyle, setThemeDb } from './themes.js';
+import { hydrateImages, setImageDb } from './images.js';
+import * as MAP from './map.js';
+
+const BASE = '/live-archive';
+const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const DAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+let SHOWS = [];
+const BY_NUM = new Map();
+const ARTISTS = new Map();
+const VENUES = new Map();
+const ART_BY_SLUG = new Map();
+const VEN_BY_SLUG = new Map();
+
+// Venue + artist records from Upstash (via /api/live-archive). Empty if unavailable.
+const DB = { venues: {}, venueAliases: {}, artists: {}, artistAliases: {}, ok: false };
+
+async function loadDb() {
+  try {
+    const r = await fetch('/api/live-archive');
+    if (!r.ok) return;
+    Object.assign(DB, await r.json(), { ok: true });
+  } catch {}
+}
+
+function artistRec(name) {
+  const slug = slugify(name);
+  return DB.artists[DB.artistAliases[slug] || slug] || null;
+}
+const canonArtist = name => artistRec(name)?.name || name;
+
+const ui = {
+  datesQuery: '',
+  artistsQuery: '',
+  venuesQuery: '',
+  artistsSort: 'most',
+  venuesSort: 'most',
+  view: null,
+};
+
+const $ = id => document.getElementById(id);
+
+// ── Data ───────────────────────────────────────
+
+function slugify(name) {
+  return String(name || '')
+    .toLowerCase()
+    .replace(/['’]/g, '')
+    .replace(/&/g, 'and')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+function cityKey(city) {
+  return slugify(String(city || '').replace(/,?\s*[A-Z]{2}$/, ''));
+}
+
+function ordinal(n) {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] || s[v] || s[0]);
+}
+
+function dateParts(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  return { y, m: m - 1, d, day: DAY[dt.getDay()], mon: MON[m - 1] };
+}
+
+function buildIndex(shows) {
+  SHOWS = shows;
+  BY_NUM.clear(); ARTISTS.clear(); VENUES.clear(); ART_BY_SLUG.clear(); VEN_BY_SLUG.clear();
+
+  const asc = [...shows].reverse();
+  const visits = new Map();
+  const seen = new Map();
+  asc.forEach((s, i) => {
+    s.num = i + 1;
+    const raw = slugify(s.venue) + '|' + cityKey(s.city);
+    s.vkey = DB.venueAliases[raw] || raw;
+    const vr = DB.venues[s.vkey];
+    if (vr) {
+      s.venue = vr.name || s.venue;
+      s.city = vr.city || s.city;
+      s.address = vr.address || '';
+      if (vr.lat != null && vr.lng != null) { s.lat = vr.lat; s.lng = vr.lng; }
+    }
+    s.artist = canonArtist(s.artist);
+    if (s.support) s.support = s.support.split(';').map(x => canonArtist(x.trim())).join('; ');
+    const n = (visits.get(s.vkey) || 0) + 1;
+    visits.set(s.vkey, n);
+    s.venueNth = n;
+    s.supports = (s.support || '').split(';').map(x => x.trim()).filter(Boolean);
+    s.acts = s.festival ? s.supports : [s.artist, ...s.supports];
+    // Count every appearance (headline or support) up to this show
+    s.acts.forEach(name => seen.set(name, (seen.get(name) || 0) + 1));
+    s.artistNth = seen.get(s.artist) || 0;
+    BY_NUM.set(s.num, s);
+  });
+
+  shows.forEach(s => {
+    s.acts.forEach(name => {
+      if (!ARTISTS.has(name)) ARTISTS.set(name, { name, slug: slugify(name), shows: [] });
+      ARTISTS.get(name).shows.push(s);
+    });
+    if (!s.venue) return;
+    if (!VENUES.has(s.vkey)) {
+      VENUES.set(s.vkey, { key: s.vkey, name: s.venue, city: s.city, country: s.country, address: s.address || '', shows: [] });
+    }
+    VENUES.get(s.vkey).shows.push(s);
+  });
+
+  ARTISTS.forEach(a => ART_BY_SLUG.set(a.slug, a));
+
+  const baseCount = new Map();
+  VENUES.forEach(v => baseCount.set(slugify(v.name), (baseCount.get(slugify(v.name)) || 0) + 1));
+  VENUES.forEach(v => {
+    const base = slugify(v.name);
+    v.slug = baseCount.get(base) > 1 ? `${base}-${cityKey(v.city)}` : base;
+    const located = v.shows.find(s => s.lat);
+    v.lat = located?.lat;
+    v.lng = located?.lng;
+    VEN_BY_SLUG.set(v.slug, v);
+  });
+}
+
+const venueOf = s => VENUES.get(s.vkey);
+const artistUrl = name => `${BASE}/artists/${slugify(name)}`;
+const venueUrl = s => `${BASE}/venues/${venueOf(s)?.slug || slugify(s.venue)}`;
+const showUrl = s => `${BASE}/dates/${s.num}`;
+const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// ── Left column: counts, collage, timeline ─────
+
+function renderCounts() {
+  $('la-count-dates').textContent = SHOWS.length;
+  $('la-count-artists').textContent = ARTISTS.size;
+  $('la-count-venues').textContent = VENUES.size;
+}
+
+function renderCollage() {
+  const past = SHOWS.filter(s => s.date <= todayIso());
+  const picks = [];
+  for (const s of past) {
+    if (s.festival || picks.some(p => p.artist === s.artist)) continue;
+    picks.push(s);
+    if (picks.length === 3) break;
+  }
+  const last = past[0];
+  const tile = (cls, name, type, ctx, href, caption, num) => {
+    const t = themeFor(name);
+    return `<a class="la-tile ${cls}" href="${href}" style="${themeStyle(t)}" aria-label="${esc(caption)}, show ${num}">
+      <span class="la-tile-name">${esc(name)}</span>
+      <img alt="" data-img-name="${esc(name)}" data-img-type="${type}" data-img-ctx="${esc(ctx)}">
+      <span class="la-tile-num" aria-hidden="true">#${num}</span>
+      <span class="la-tile-cap">${esc(caption)}</span>
+    </a>`;
+  };
+  const html = picks.map((s, i) => tile(`la-tile-${'abc'[i]}`, s.artist, 'artist', '', artistUrl(s.artist), s.artist, s.num)).join('')
+    + (last?.venue ? tile('la-tile-d', last.venue, 'venue', cityKey(last.city), venueUrl(last), last.venue, last.num) : '');
+  const el = $('la-collage');
+  el.innerHTML = html;
+  hydrateImages(el);
+}
+
+const CHEV = d => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d}"/></svg>`;
+
+function timelineYears() {
+  return [...new Set(SHOWS.map(s => Number(s.date.slice(0, 4))))].sort((a, b) => b - a);
+}
+
+// Dot timeline for one calendar year, with year stepping + picker.
+function renderTimeline(dir = 0) {
+  const years = timelineYears();
+  if (!ui.tlYear) {
+    const now = new Date().getFullYear();
+    ui.tlYear = years.includes(now) ? now : years[0];
+  }
+  const y = ui.tlYear;
+  const months = Array.from({ length: 12 }, (_, m) => ({ m, shows: [] }));
+  SHOWS.forEach(s => {
+    if (Number(s.date.slice(0, 4)) === y) months[Number(s.date.slice(5, 7)) - 1].shows.unshift(s);
+  });
+  const total = months.reduce((n, c) => n + c.shows.length, 0);
+  const max = Math.max(4, ...months.map(c => c.shows.length));
+  const cols = months.map(c => {
+    const dots = c.shows.map(s => {
+      const p = dateParts(s.date);
+      return `<a class="la-dot" href="${showUrl(s)}" data-num="${s.num}" style="${themeStyle(themeFor(s.artist))}" aria-label="${esc(s.artist)}, ${esc(s.venue)}, ${p.d} ${p.mon} ${p.y}"></a>`;
+    }).join('');
+    return `<div class="la-tl-col">
+      <div class="la-tl-dots">${dots}</div>
+      <div class="la-tl-month">${MON[c.m]}</div>
+    </div>`;
+  }).join('');
+  const i = years.indexOf(y);
+  const el = $('la-tl');
+  el.style.setProperty('--n', max);
+  el.innerHTML = `<div class="la-tl-grid${dir ? ` swap-${dir > 0 ? 'next' : 'prev'}` : ''}">${cols}</div>
+    <div class="la-tl-nav">
+      <button class="la-tl-step" data-tl-step="-1" aria-label="Previous year"${i >= years.length - 1 ? ' disabled' : ''}>${CHEV('M9 2 4 7l5 5')}</button>
+      <label class="la-tl-yearwrap">
+        <span class="sr-only">Year</span>
+        <select class="la-tl-select" id="la-tl-year" aria-label="Choose a year">${years.map(v => `<option value="${v}"${v === y ? ' selected' : ''}>${v}</option>`).join('')}</select>
+        ${CHEV('M2 5l5 5 5-5')}
+      </label>
+      <button class="la-tl-step" data-tl-step="1" aria-label="Next year"${i <= 0 ? ' disabled' : ''}>${CHEV('M5 2l5 5-5 5')}</button>
+      <span class="la-tl-count">${total} ${total === 1 ? 'show' : 'shows'}</span>
+    </div>`;
+}
+
+function setTimelineYear(y) {
+  if (!y || y === ui.tlYear) return;
+  const dir = y > ui.tlYear ? 1 : -1;
+  ui.tlYear = y;
+  hideTip();
+  renderTimeline(dir);
+}
+
+function bindTimelineNav() {
+  const tl = $('la-tl');
+  tl.addEventListener('click', e => {
+    const b = e.target.closest('[data-tl-step]');
+    if (!b || b.disabled) return;
+    const years = timelineYears();
+    // Years are newest first, so "previous year" moves further along the list
+    const next = years[years.indexOf(ui.tlYear) - Number(b.dataset.tlStep)];
+    setTimelineYear(next);
+    tl.querySelector(`[data-tl-step="${b.dataset.tlStep}"]`)?.focus();
+  });
+  tl.addEventListener('change', e => {
+    if (e.target.id === 'la-tl-year') setTimelineYear(Number(e.target.value));
+  });
+}
+
+// ── On this day ────────────────────────────────
+
+// Past shows on today's month/day; failing that, anniversaries in the next week.
+function renderOnThisDay() {
+  const el = $('la-otd');
+  const now = new Date();
+  const md = d => `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const past = SHOWS.filter(s => Number(s.date.slice(0, 4)) < now.getFullYear());
+  let label = 'On this day';
+  let hits = past.filter(s => s.date.slice(5) === md(now));
+  let when = `${now.getDate()} ${MON[now.getMonth()]}`;
+  if (!hits.length) {
+    for (let i = 1; i <= 7 && !hits.length; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      hits = past.filter(s => s.date.slice(5) === md(d));
+      if (hits.length) { label = i === 1 ? 'Tomorrow' : 'Coming up'; when = `${d.getDate()} ${MON[d.getMonth()]}`; }
+    }
+  }
+  if (!hits.length) { el.hidden = true; return; }
+  const chips = hits.map(s => {
+    const ago = now.getFullYear() - Number(s.date.slice(0, 4));
+    return `<a class="la-otd-chip" href="${showUrl(s)}" style="${themeStyle(themeFor(s.artist))}" aria-label="${esc(s.artist)} at ${esc(s.venue)}, ${s.date.slice(0, 4)}">
+      <span class="la-otd-year">${s.date.slice(0, 4)}<small>${ago} ${ago === 1 ? 'yr' : 'yrs'} ago</small></span>
+      <span class="la-otd-name">${esc(s.artist)}</span>
+      <span class="la-otd-venue">${esc(s.venue)}</span>
+    </a>`;
+  }).join('');
+  el.innerHTML = `<div class="la-otd-label"><b>${label}</b><span>${when}</span></div>
+    <div class="la-otd-viewport"><div class="la-otd-track">${chips}</div></div>`;
+  el.hidden = false;
+  document.querySelector('.la-map-col').classList.add('has-otd');
+  otdChips = { html: chips, n: hits.length };
+  fitOnThisDay();
+}
+
+// Scroll as a marquee only when several chips overflow; re-checked as the map column resizes.
+let otdChips = null;
+function fitOnThisDay() {
+  const el = $('la-otd');
+  if (!otdChips || el.hidden) return;
+  const vp = el.querySelector('.la-otd-viewport'), tr = el.querySelector('.la-otd-track');
+  tr.classList.remove('is-marquee');
+  tr.innerHTML = otdChips.html;
+  const overflow = otdChips.n > 1 && tr.scrollWidth > vp.clientWidth;
+  if (!overflow) return;
+  tr.insertAdjacentHTML('beforeend', otdChips.html.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" '));
+  tr.style.setProperty('--otd-dur', `${Math.max(20, otdChips.n * 7)}s`);
+  tr.classList.add('is-marquee');
+}
+
+// ── Tooltip ────────────────────────────────────
+
+const tip = () => $('la-tip');
+
+function showTip(target, html, theme) {
+  const t = tip();
+  t.innerHTML = html;
+  t.style.cssText = theme ? themeStyle(theme) : '';
+  const r = target.getBoundingClientRect();
+  t.style.left = `${Math.round(r.left + r.width / 2)}px`;
+  t.style.top = `${Math.round(r.top)}px`;
+  t.classList.add('show');
+}
+
+function hideTip() {
+  tip().classList.remove('show');
+}
+
+function bindTimelineTips() {
+  const tl = $('la-tl');
+  const enter = e => {
+    const dot = e.target.closest('.la-dot');
+    if (!dot) return;
+    const s = BY_NUM.get(Number(dot.dataset.num));
+    const p = dateParts(s.date);
+    showTip(dot, `<b>${esc(s.artist)}</b>${esc(s.venue)}<br>${p.day} ${p.d} ${p.mon} ${p.y}`, themeFor(s.artist));
+  };
+  tl.addEventListener('mouseover', enter);
+  tl.addEventListener('focusin', enter);
+  tl.addEventListener('mouseout', hideTip);
+  tl.addEventListener('focusout', hideTip);
+}
+
+// ── Panel views ────────────────────────────────
+
+function dateBlock(s) {
+  const p = dateParts(s.date);
+  return `<span class="la-row-date"><b>${p.d}</b><small>${p.mon}</small></span>`;
+}
+
+function dateBlockYear(s) {
+  const p = dateParts(s.date);
+  return `<span class="la-row-date"><b>${p.d}</b><small>${p.mon} ${p.y}</small></span>`;
+}
+
+function searchBox(id, placeholder, value) {
+  return `<label class="la-search-wrap">
+    <span class="sr-only">${placeholder}</span>
+    <input class="la-search" id="${id}" type="search" placeholder="${placeholder}" value="${esc(value)}" autocomplete="off" spellcheck="false">
+  </label>`;
+}
+
+function matches(q, ...fields) {
+  if (!q) return true;
+  const hay = fields.join(' ').toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(w => hay.includes(w));
+}
+
+function datesRows() {
+  const q = ui.datesQuery.trim();
+  const list = SHOWS.filter(s => matches(q, s.artist, s.support, s.venue, s.city, s.tour, s.date.slice(0, 4)));
+  if (!list.length) return `<p class="la-empty">No shows match “${esc(q)}”.</p>`;
+  let year = null;
+  let html = '';
+  list.forEach(s => {
+    const y = s.date.slice(0, 4);
+    if (y !== year) {
+      if (year) html += '</section>';
+      year = y;
+      html += `<section class="la-year-group" aria-label="${y}"><h2 class="la-year">${y}</h2>`;
+    }
+    html += `<a class="la-row" href="${showUrl(s)}" data-vkey="${esc(s.vkey)}" style="${themeStyle(themeFor(s.artist))}">
+      <span class="la-row-text"><span class="la-row-name">${esc(s.artist)}</span></span>
+      ${dateBlock(s)}
+    </a>`;
+  });
+  return html + '</section>';
+}
+
+function viewDates() {
+  return `<div class="la-list la-enter">
+    <div class="la-list-head">${searchBox('la-q-dates', 'Search shows', ui.datesQuery)}</div>
+    <div class="la-list-scroll" id="la-rows">${datesRows()}</div>
+  </div>`;
+}
+
+function sortedEntries(map, sort) {
+  const list = [...map.values()];
+  return sort === 'az'
+    ? list.sort((a, b) => a.name.localeCompare(b.name))
+    : list.sort((a, b) => b.shows.length - a.shows.length || a.name.localeCompare(b.name));
+}
+
+function countBlock(n, unit) {
+  return `<span class="la-row-date"><b>${n}</b><small>${n === 1 ? unit : unit + 'S'}</small></span>`;
+}
+
+function artistsRows() {
+  const q = ui.artistsQuery.trim();
+  const list = sortedEntries(ARTISTS, ui.artistsSort).filter(a => matches(q, a.name));
+  if (!list.length) return `<p class="la-empty">No artists match “${esc(q)}”.</p>`;
+  return list.map(a => `<a class="la-row" href="${BASE}/artists/${a.slug}" style="${themeStyle(themeFor(a.name))}">
+      <span class="la-row-text"><span class="la-row-name">${esc(a.name)}</span></span>
+      ${countBlock(a.shows.length, 'TIME')}
+    </a>`).join('');
+}
+
+function venuesRows() {
+  const q = ui.venuesQuery.trim();
+  const list = sortedEntries(VENUES, ui.venuesSort).filter(v => matches(q, v.name, v.city));
+  if (!list.length) return `<p class="la-empty">No venues match “${esc(q)}”.</p>`;
+  return list.map(v => `<a class="la-row" href="${BASE}/venues/${v.slug}" data-vkey="${esc(v.key)}" style="${themeStyle(themeFor(v.name))}">
+      <span class="la-row-text"><span class="la-row-name">${esc(v.name)}</span><span class="la-row-meta">${esc(v.city)}</span></span>
+      ${countBlock(v.shows.length, 'VISIT')}
+    </a>`).join('');
+}
+
+function sortToggle(kind, current) {
+  const btn = (val, label) => `<button type="button" data-sort="${kind}:${val}" aria-pressed="${current === val}" class="${current === val ? 'on' : ''}">${label}</button>`;
+  return `<div class="la-toggle" role="group" aria-label="Sort">${btn('most', 'Most')}${btn('az', 'A–Z')}</div>`;
+}
+
+function viewArtists() {
+  return `<div class="la-list la-enter">
+    <div class="la-list-head">${searchBox('la-q-artists', 'Search artists', ui.artistsQuery)}${sortToggle('artists', ui.artistsSort)}</div>
+    <div class="la-list-scroll" id="la-rows">${artistsRows()}</div>
+  </div>`;
+}
+
+function viewVenues() {
+  return `<div class="la-list la-enter">
+    <div class="la-list-head">${searchBox('la-q-venues', 'Search venues', ui.venuesQuery)}${sortToggle('venues', ui.venuesSort)}</div>
+    <div class="la-list-scroll" id="la-rows">${venuesRows()}</div>
+  </div>`;
+}
+
+function titleSize(name) {
+  const n = name.length;
+  return n > 34 ? 'xs' : n > 22 ? 's' : n > 12 ? 'm' : 'l';
+}
+
+function hero({ name, imgName, imgType, imgCtx, back, extra = '' }) {
+  return `<header class="la-hero">
+    <div class="la-hero-photo"><img alt="" data-img-name="${esc(imgName)}" data-img-type="${imgType}" data-img-ctx="${esc(imgCtx || '')}"></div>
+    <a class="la-back" href="${back}" data-back>
+      <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M8 1.5 3.5 6 8 10.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Back
+    </a>
+    ${extra}
+    <h1 class="la-hero-title t-${titleSize(name)}">${esc(name)}</h1>
+  </header>`;
+}
+
+function viewShow(s) {
+  const p = dateParts(s.date);
+  const v = venueOf(s);
+  const supports = s.supports.map((name, i) => `<li>
+      <a class="la-support" href="${artistUrl(name)}">
+        <span class="la-thumb">${i < 6 ? `<img alt="" data-img-name="${esc(name)}" data-img-type="artist">` : ''}</span>
+        <span class="la-link">${esc(name)}</span>
+      </a>
+    </li>`).join('');
+  const extra = `<div class="la-hero-date"><small>${p.day}</small><b>${p.d}</b><small>${p.mon} ${p.y}</small></div>
+    <div class="la-hero-num" aria-label="Show number ${s.num}">#${s.num}</div>`;
+  const tour = s.tour ? `<p class="la-tour">${esc(s.tour)}</p>` : '';
+  const total = ARTISTS.get(s.artist)?.shows.length || 0;
+  const seen = !s.festival && total ? `<a class="la-count la-count-link" href="${artistUrl(s.artist)}">
+      ${total === 1 ? 'First and only time' : `${ordinal(s.artistNth)} time`}
+      <span>${total === 1 ? `seeing ${esc(s.artist)}` : `of ${total} seeing ${esc(s.artist)}`}</span>
+    </a>` : '';
+  return `<article class="la-detail la-enter" style="${themeStyle(themeFor(s.artist))}">
+    ${hero({ name: s.artist, imgName: s.artist, imgType: s.festival ? 'festival' : 'artist', imgCtx: s.city, back: `${BASE}/dates`, extra })}
+    <div class="la-body la-show-body">
+      ${seen}
+      <div class="la-show-left">
+        <div>
+          ${tour}
+          ${supports ? `<p class="la-label">${s.festival ? 'Line-up' : 'With'}</p><ul class="la-supports">${supports}</ul>` : ''}
+        </div>
+        ${s.venue ? `<a class="la-venue-block" href="${venueUrl(s)}">
+          <span class="la-thumb la-thumb-lg"><img alt="" data-img-name="${esc(s.venue)}" data-img-type="venue" data-img-ctx="${esc(cityKey(s.city))}"></span>
+          <span class="la-venue-text">${ordinal(s.venueNth)} time at<br><span class="la-link">${esc(v?.name || s.venue)}</span><small>${esc(v?.address || s.city)}</small></span>
+        </a>` : ''}
+      </div>
+    </div>
+  </article>`;
+}
+
+function detailRows(shows, primary) {
+  return shows.map(s => {
+    const name = primary === 'venue' ? s.venue : s.artist;
+    const meta = primary === 'venue'
+      ? (!s.festival && s.artist !== ui.currentArtist ? `with ${s.artist}` : s.city)
+      : (s.supports.length ? `with ${s.supports.slice(0, 2).join(', ')}${s.supports.length > 2 ? ` +${s.supports.length - 2}` : ''}` : '');
+    return `<a class="la-drow" href="${showUrl(s)}" data-vkey="${esc(s.vkey)}">
+      <span class="la-row-text"><span class="la-drow-name">${esc(name)}</span><span class="la-row-meta">${esc(meta)}</span></span>
+      ${dateBlockYear(s)}
+    </a>`;
+  }).join('');
+}
+
+function viewArtist(a) {
+  ui.currentArtist = a.name;
+  const first = a.shows[a.shows.length - 1].date.slice(0, 4);
+  const n = a.shows.length;
+  return `<article class="la-detail la-enter" style="${themeStyle(themeFor(a.name))}">
+    ${hero({ name: a.name, imgName: a.name, imgType: 'artist', back: `${BASE}/artists` })}
+    <div class="la-body">
+      <p class="la-count">${n} ${n === 1 ? 'time' : 'times'}<span>since ${first}</span></p>
+      <div class="la-drows">${detailRows(a.shows, 'venue')}</div>
+    </div>
+  </article>`;
+}
+
+function viewVenue(v) {
+  const n = v.shows.length;
+  const first = v.shows[n - 1].date.slice(0, 4);
+  return `<article class="la-detail la-enter" style="${themeStyle(themeFor(v.name))}">
+    ${hero({ name: v.name, imgName: v.name, imgType: 'venue', imgCtx: cityKey(v.city), back: `${BASE}/venues`, extra: `<p class="la-hero-city">${esc(v.address || v.city)}</p>` })}
+    <div class="la-body">
+      <p class="la-count">${n} ${n === 1 ? 'visit' : 'visits'}<span>since ${first}</span></p>
+      <div class="la-drows">${detailRows(v.shows, 'artist')}</div>
+    </div>
+  </article>`;
+}
+
+// ── Router ─────────────────────────────────────
+
+function parseRoute() {
+  let p = location.pathname.replace(/\/+$/, '');
+  if (p.startsWith(BASE)) p = p.slice(BASE.length);
+  const [sec, id] = p.split('/').filter(Boolean);
+  return { sec: sec || 'home', id: id ? decodeURIComponent(id) : null };
+}
+
+function go(href, replace = false) {
+  setMapFull(false);
+  const depth = (history.state?.depth || 0) + (replace ? 0 : 1);
+  history[replace ? 'replaceState' : 'pushState']({ la: true, depth }, '', href);
+  render();
+}
+
+// ── Fullscreen map ──
+let mapFull = false;
+function setMapFull(on) {
+  if (mapFull === on) return;
+  mapFull = on;
+  const el = $('la-map'), btn = $('la-map-full');
+  const col = document.querySelector('.la-map-col').getBoundingClientRect();
+  const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const opts = { duration: on ? 650 : 520, easing: 'cubic-bezier(0.77,0,0.18,1)' };
+  const pt = { x: col.left + col.width / 2, y: col.top + col.height / 2 };
+  // Clip the fullscreen box down to the column's footprint
+  const toCol = f => `inset(${col.top - f.top}px ${f.right - col.right}px ${f.bottom - col.bottom}px ${col.left - f.left}px)`;
+  const open = 'inset(0px 0px 0px 0px)';
+
+  el.getAnimations().forEach(x => x.cancel());
+  btn.setAttribute('aria-pressed', String(on));
+  btn.setAttribute('aria-label', on ? 'Exit fullscreen map' : 'Fullscreen map');
+  btn.title = on ? 'Exit fullscreen (Esc)' : 'Fullscreen map';
+
+  if (on) {
+    document.body.classList.add('la-map-is-full');
+    el.classList.add('is-full');
+    const f = el.getBoundingClientRect();
+    MAP.resizeAnchored(pt, { x: col.left, y: col.top }, { x: f.left, y: f.top });
+    if (animate) el.animate([{ clipPath: toCol(f) }, { clipPath: open }], opts);
+  } else {
+    const f = el.getBoundingClientRect();
+    const done = () => {
+      el.classList.remove('is-full');
+      MAP.resizeAnchored(pt, { x: f.left, y: f.top }, { x: col.left, y: col.top });
+    };
+    document.body.classList.remove('la-map-is-full');
+    if (!animate) { done(); return; }
+    const x = el.animate([{ clipPath: open }, { clipPath: toCol(f) }], { ...opts, fill: 'forwards' });
+    x.finished.then(() => { if (!mapFull) done(); x.cancel(); }, () => {});
+  }
+}
+
+let glideRaf = 0;
+function glideMap() {
+  if (mapFull) return;
+  const col = document.querySelector('.la-map-col');
+  let prev = col.getBoundingClientRect();
+  const start = performance.now();
+  cancelAnimationFrame(glideRaf);
+  const tick = now => {
+    const r = col.getBoundingClientRect();
+    if (r.left !== prev.left || r.width !== prev.width) {
+      MAP.resizeAnchored(
+        { x: prev.left + prev.width / 2, y: prev.top + prev.height / 2 },
+        { x: prev.left, y: prev.top }, { x: r.left, y: r.top },
+      );
+      prev = r;
+    }
+    if (now - start < 700) glideRaf = requestAnimationFrame(tick);
+  };
+  glideRaf = requestAnimationFrame(tick);
+}
+
+function setLayout(view) {
+  const body = document.body;
+  const changed = ui.view !== view;
+  body.classList.remove('view-home', 'view-list', 'view-show', 'view-detail');
+  body.classList.add(`view-${view}`);
+  ui.view = view;
+  return changed;
+}
+
+// Keep Leaflet's size in sync while the grid columns animate.
+function afterLayout(changed, fn) {
+  if (!changed) { fn(); return; }
+  const start = performance.now();
+  const tick = now => {
+    MAP.resize();
+    if (now - start < 760) requestAnimationFrame(tick);
+    else { MAP.resize(); fn(); }
+  };
+  requestAnimationFrame(tick);
+}
+
+function setActiveSection(sec) {
+  document.querySelectorAll('.la-sec').forEach(a => {
+    const on = a.dataset.sec === sec;
+    a.classList.toggle('active', on);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  });
+}
+
+function render() {
+  const { sec, id } = parseRoute();
+  const inner = $('la-panel-inner');
+  hideTip();
+  MAP.highlight(null);
+
+  let view = 'home';
+  let html = '';
+  let title = 'Live Archive';
+  let mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(false); };
+
+  if (sec === 'dates' && id) {
+    const s = BY_NUM.get(Number(id));
+    if (!s) return go(`${BASE}/dates`, true);
+    view = 'detail';
+    html = viewShow(s);
+    title = `${s.artist}, ${dateParts(s.date).d} ${dateParts(s.date).mon} ${s.date.slice(0, 4)}`;
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.highlight(s.vkey); MAP.focusPoint(s.lat, s.lng, 13); };
+  } else if (sec === 'dates') {
+    view = 'list'; html = viewDates(); title = 'Dates';
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+  } else if (sec === 'artists' && id) {
+    const a = ART_BY_SLUG.get(id);
+    if (!a) return go(`${BASE}/artists`, true);
+    view = 'detail'; html = viewArtist(a); title = a.name;
+    mapFn = () => { MAP.setShows(`artist:${a.slug}`, a.shows); MAP.focusShows(a.shows); };
+  } else if (sec === 'artists') {
+    view = 'list'; html = viewArtists(); title = 'Artists';
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+  } else if (sec === 'venues' && id) {
+    const v = VEN_BY_SLUG.get(id);
+    if (!v) return go(`${BASE}/venues`, true);
+    view = 'detail'; html = viewVenue(v); title = v.name;
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.highlight(v.key); MAP.focusPoint(v.lat, v.lng, 14); };
+  } else if (sec === 'venues') {
+    view = 'list'; html = viewVenues(); title = 'Venues';
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+  } else if (sec !== 'home') {
+    return go(`${BASE}/`, true);
+  }
+
+  setActiveSection(sec === 'home' ? null : sec);
+  document.body.classList.toggle('is-show', sec === 'dates' && !!id);
+  const from = ui.lastPath;
+  ui.lastPath = location.pathname;
+  inner.innerHTML = html;
+  hydrateImages(inner);
+  const prev = from && from.startsWith(BASE) ? from.slice(BASE.length).split('/').filter(Boolean) : [];
+  if (view === 'list' && prev[0] === sec && prev[1]) collapseTo(from);
+  document.title = `${title} | Live Archive | David McCrindle`;
+  afterLayout(setLayout(view), mapFn);
+}
+
+// ── Expand transition ──────────────────────────
+
+const EXPANDABLE = '.la-row, .la-drow, .la-support, .la-venue-block, .la-tile, .la-dot';
+
+function destination(path) {
+  const [sec, id] = path.slice(BASE.length).split('/').filter(Boolean);
+  if (!id) return null;
+  if (sec === 'dates') { const s = BY_NUM.get(Number(id)); return s && { name: s.artist, frac: 0.45 }; }
+  if (sec === 'artists') { const a = ART_BY_SLUG.get(id); return a && { name: a.name, frac: 0.45 }; }
+  if (sec === 'venues') { const v = VEN_BY_SLUG.get(id); return v && { name: v.name, frac: 0.45 }; }
+  return null;
+}
+
+const EASE = 'cubic-bezier(0.77, 0, 0.18, 1)';
+const noMotion = () => matchMedia('(max-width: 820px), (prefers-reduced-motion: reduce)').matches;
+
+// Slide everything in a list away from (dir 'out') or back towards (dir 'in') one row:
+// items above travel off the top of the screen, items below off the bottom.
+function splitList(list, row, dir) {
+  const H = innerHeight;
+  const pivot = row.getBoundingClientRect();
+  const items = list.querySelectorAll('.la-list-head, .la-year, .la-row, .la-empty');
+  const anims = [];
+  items.forEach(item => {
+    if (item === row) return;
+    const r = item.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > H || !r.height) return;
+    const up = r.top < pivot.top;
+    const off = `translateY(${up ? -(r.bottom + 40) : H - r.top + 40}px)`;
+    const frames = dir === 'out' ? [{ transform: 'none' }, { transform: off }] : [{ transform: off }, { transform: 'none' }];
+    anims.push(item.animate(frames, { duration: 720, easing: EASE, fill: 'both' }));
+  });
+  return anims;
+}
+
+// Copy of the list pinned where it was, so its rows can leave while the detail renders behind.
+function ghostList(row) {
+  const list = row.closest('.la-list');
+  const scroller = list.querySelector('.la-list-scroll');
+  const box = list.getBoundingClientRect();
+  const ghost = document.createElement('div');
+  ghost.className = 'la-ghost';
+  ghost.style.cssText = `left:${box.left}px;top:${box.top}px;width:${box.width}px;height:${box.height}px`;
+  const clone = list.cloneNode(true);
+  clone.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+  ghost.appendChild(clone);
+  document.body.appendChild(ghost);
+  const cs = clone.querySelector('.la-list-scroll');
+  cs.scrollTop = scroller.scrollTop;
+  const idx = [...list.querySelectorAll('.la-row')].indexOf(row);
+  const twin = clone.querySelectorAll('.la-row')[idx];
+  twin.style.visibility = 'hidden';
+  return { ghost, list: clone, row: twin };
+}
+
+function expandFrom(el, path) {
+  if (noMotion()) return;
+  const dest = destination(path);
+  if (!dest) return;
+  const g = el.matches('.la-row') && el.closest('.la-list') ? ghostList(el) : null;
+  if (g) splitList(g.list, g.row, 'out');
+  const r = el.getBoundingClientRect();
+  const W = innerWidth;
+  const H = innerHeight;
+  const ov = document.createElement('div');
+  ov.className = 'la-expand';
+  ov.style.cssText = themeStyle(themeFor(dest.name));
+  ov.innerHTML = `<span>${esc(dest.name)}</span>`;
+  document.body.appendChild(ov);
+  document.body.classList.add('la-xd');
+
+  const easing = 'cubic-bezier(0.77, 0, 0.18, 1)';
+  ov.querySelector('span').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' });
+  ov.animate([
+    { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` },
+    { left: `${W * (1 - dest.frac)}px`, top: '0px', width: `${W * dest.frac}px`, height: `${H}px` },
+  ], { duration: 780, easing, fill: 'forwards' }).finished
+    .then(() => {
+      document.body.classList.remove('la-xd');
+      return ov.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, easing: 'ease-out', fill: 'forwards' }).finished;
+    })
+    .finally(() => { ov.remove(); g?.ghost.remove(); document.body.classList.remove('la-xd'); });
+}
+
+// Reverse of expandFrom: the detail panel shrinks back into its row as the other rows return.
+function collapseTo(path) {
+  if (noMotion()) return;
+  const list = $('la-panel-inner').querySelector('.la-list');
+  const row = list?.querySelector(`.la-row[href="${CSS.escape(path)}"]`);
+  if (!row) return;
+  list.classList.add('la-list-static');
+  const scroller = list.querySelector('.la-list-scroll');
+  const rr = row.getBoundingClientRect(), sr = scroller.getBoundingClientRect();
+  scroller.scrollTop += rr.top - sr.top - (scroller.clientHeight - rr.height) / 2;
+
+  const r = row.getBoundingClientRect();
+  const W = innerWidth, H = innerHeight, frac = 0.45;
+  const ov = document.createElement('div');
+  ov.className = 'la-expand';
+  ov.setAttribute('style', row.getAttribute('style') || '');
+  ov.innerHTML = `<span>${esc(row.querySelector('.la-row-name')?.textContent || '')}</span>`;
+  document.body.appendChild(ov);
+  row.style.visibility = 'hidden';
+  splitList(list, row, 'in');
+
+  const label = ov.querySelector('span');
+  label.style.opacity = '0';
+  ov.animate([
+    { left: `${W * (1 - frac)}px`, top: '0px', width: `${W * frac}px`, height: `${H}px` },
+    { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` },
+  ], { duration: 720, easing: EASE, fill: 'forwards' }).finished
+    .then(() => label.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, fill: 'forwards' }).finished)
+    .finally(() => {
+      row.style.visibility = '';
+      ov.remove();
+      list.querySelectorAll('*').forEach(n => n.getAnimations().forEach(a => a.cancel()));
+    });
+}
+
+// ── Events ─────────────────────────────────────
+
+function bindEvents() {
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target) return;
+    const url = new URL(a.href, location.href);
+    if (url.origin !== location.origin || !url.pathname.startsWith(BASE)) return;
+    e.preventDefault();
+    if (a.hasAttribute('data-back') && history.state?.depth > 0) { history.back(); return; }
+    if (a.matches('.la-sec.active')) { go(BASE); return; }
+    if (a.matches(EXPANDABLE)) expandFrom(a, url.pathname);
+    go(url.pathname);
+  });
+
+  window.addEventListener('popstate', () => { setMapFull(false); render(); });
+
+  $('la-map-full').addEventListener('click', () => setMapFull(!mapFull));
+  const col = document.querySelector('.la-map-col');
+  let otdW = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width / 40);
+    if (w !== otdW) { otdW = w; fitOnThisDay(); }
+  }).observe(col);
+  col.addEventListener('mouseenter', glideMap);
+  col.addEventListener('mouseleave', glideMap);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && mapFull) setMapFull(false);
+  });
+
+  const panel = $('la-panel-inner');
+  panel.addEventListener('input', e => {
+    const rows = $('la-rows');
+    if (!rows) return;
+    if (e.target.id === 'la-q-dates') { ui.datesQuery = e.target.value; rows.innerHTML = datesRows(); }
+    if (e.target.id === 'la-q-artists') { ui.artistsQuery = e.target.value; rows.innerHTML = artistsRows(); }
+    if (e.target.id === 'la-q-venues') { ui.venuesQuery = e.target.value; rows.innerHTML = venuesRows(); }
+    rows.scrollTop = 0;
+  });
+
+  panel.addEventListener('click', e => {
+    const b = e.target.closest('[data-sort]');
+    if (!b) return;
+    const [kind, val] = b.dataset.sort.split(':');
+    ui[`${kind}Sort`] = val;
+    b.parentElement.querySelectorAll('button').forEach(x => {
+      const on = x === b;
+      x.classList.toggle('on', on);
+      x.setAttribute('aria-pressed', on);
+    });
+    $('la-rows').innerHTML = kind === 'artists' ? artistsRows() : venuesRows();
+  });
+
+  const hoverRow = e => {
+    const row = e.target.closest('[data-vkey]');
+    if (row) MAP.highlight(row.dataset.vkey);
+  };
+  panel.addEventListener('mouseover', hoverRow);
+  panel.addEventListener('focusin', hoverRow);
+  panel.addEventListener('mouseleave', () => {
+    const { sec, id } = parseRoute();
+    if (sec === 'dates' && id) MAP.highlight(BY_NUM.get(Number(id))?.vkey);
+    else if (sec === 'venues' && id) MAP.highlight(VEN_BY_SLUG.get(id)?.key);
+    else MAP.highlight(null);
+  });
+
+  window.addEventListener('resize', () => MAP.resize());
+}
+
+// ── Boot ───────────────────────────────────────
+
+async function boot() {
+  history.replaceState({ la: true, depth: 0 }, '', location.pathname + location.search);
+
+  MAP.initMap($('la-map'), {
+    onVenue: key => {
+      const v = VENUES.get(key);
+      if (v) go(`${BASE}/venues/${v.slug}`);
+    },
+    onHover: (el, label, count) => showTip(el, `<b>${esc(label)}</b>${count} ${count === 1 ? 'show' : 'shows'}`),
+    onHoverEnd: hideTip,
+  });
+
+  await loadDb();
+  setImageDb(DB);
+  setThemeDb(DB);
+  const shows = await parseData({ geocode: !DB.ok });
+  buildIndex(shows);
+  renderCounts();
+  renderCollage();
+  renderTimeline();
+  renderOnThisDay();
+  bindTimelineTips();
+  bindTimelineNav();
+  bindEvents();
+  document.body.classList.add('la-no-anim');
+  render();
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('la-no-anim')));
+
+  setOnBatchComplete(() => {
+    if (!applyGeocodedCoords()) return;
+    VENUES.forEach(v => {
+      const located = v.shows.find(s => s.lat);
+      v.lat = located?.lat;
+      v.lng = located?.lng;
+    });
+    MAP.refreshShows(parseRoute().sec === 'artists' && parseRoute().id ? ART_BY_SLUG.get(parseRoute().id)?.shows || SHOWS : SHOWS);
+  });
+}
+
+boot();

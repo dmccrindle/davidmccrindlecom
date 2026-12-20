@@ -14,3 +14,4 @@ public/chekt/*.pdf
 public/chekt/*.md
 public/kitchen-blueprint/*.pdf
 public/kitchen-blueprint/*.md
+.env*.local

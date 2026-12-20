@@ -140,7 +140,7 @@ function parseCSVLine(line) {
 const SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1gxpotmHLzFGaP7GhPWzcEqILO8cB_U0H6YubtvwJ4R4/export?format=csv&gid=1073946958';
 
 // Fetch and parse CSV data
-export async function parseData() {
+export async function parseData(opts = {}) {
   try {
     await loadVenueCoords();
     let response = await fetch(SHEETS_CSV_URL).catch(() => null);
@@ -174,7 +174,7 @@ export async function parseData() {
       // Prefer venue-level coords, fall back to city; queue uncached venues for background geocoding
       const venueCoords = getVenueCoords(venue, city, country);
       const coords = venueCoords || CITY_COORDS[city] || [0, 0];
-      if (!venueCoords && venue) queueGeocode(venue, city, country);
+      if (!venueCoords && venue && opts.geocode !== false) queueGeocode(venue, city, country);
 
       shows.push({
         date,

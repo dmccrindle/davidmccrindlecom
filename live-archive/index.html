@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" href="/img/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Archive | David McCrindle</title>
+  <meta name="description" content="Every gig David McCrindle has been to, by date, artist and venue, mapped across the world.">
+  <meta property="og:title" content="Live Archive | David McCrindle">
+  <meta property="og:description" content="Every gig David McCrindle has been to, by date, artist and venue, mapped across the world.">
+  <meta property="og:image" content="https://davidmccrindle.com/img/portfolio/david-mccrindle.jpg">
+  <meta property="og:url" content="https://davidmccrindle.com/live-archive/">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://davidmccrindle.com/live-archive/">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="la view-home">
+  <div class="la-shell">
+    <aside class="la-nav" aria-label="Live Archive navigation">
+      <nav class="site-nav" aria-label="Main navigation">
+        <a class="site-nav-logo" href="/" aria-label="Home">
+          <svg viewBox="0 0 113 113" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path d="M56.5 0C25.2862 0 0 25.2862 0 56.5C0 87.7138 25.2862 113 56.5 113C87.7138 113 113 87.7138 113 56.5C113 25.2862 87.7138 0 56.5 0ZM88.9143 88.9143H67.4173L88.8018 67.5299V88.9143H88.9143ZM88.9143 64.3972L64.3972 88.9143H45.9203L88.9143 45.9203V64.3972ZM88.9143 42.7877L42.7877 88.9143H24.0857L88.8018 24.0857V42.7689H88.9143V42.7877Z" fill="white"/></svg>
+        </a>
+        <div class="site-nav-links">
+          <a href="/">Home</a>
+          <a href="/experience/">Experience</a>
+          <a href="/live-archive/" class="active" aria-current="page">Live Archive</a>
+        </div>
+      </nav>
+
+      <div class="la-stage">
+        <div class="la-collage" id="la-collage" aria-label="Most recent shows"></div>
+        <div class="la-secs" role="list">
+          <a class="la-sec" role="listitem" data-sec="dates" href="/live-archive/dates"><span class="la-sec-word">DATES</span><span class="la-sec-count" id="la-count-dates"></span></a>
+          <a class="la-sec" role="listitem" data-sec="artists" href="/live-archive/artists"><span class="la-sec-word">ARTISTS</span><span class="la-sec-count" id="la-count-artists"></span></a>
+          <a class="la-sec" role="listitem" data-sec="venues" href="/live-archive/venues"><span class="la-sec-word">VENUES</span><span class="la-sec-count" id="la-count-venues"></span></a>
+        </div>
+      </div>
+
+      <div class="la-tl" id="la-tl" aria-label="Shows over the last 12 months"></div>
+    </aside>
+
+    <div class="la-map-col">
+      <div id="la-map" role="region" aria-label="Map of venues"></div>
+      <section class="la-otd" id="la-otd" aria-label="On this day" hidden></section>
+      <button class="la-map-btn" id="la-map-full" type="button" aria-pressed="false" aria-label="Fullscreen map" title="Fullscreen map">
+        <svg class="i-open" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+        <svg class="i-close" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>
+      </button>
+    </div>
+
+    <a class="la-reset" href="/live-archive/" aria-label="Close and return to the overview" title="Back to overview">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3 3 13"/></svg>
+    </a>
+
+    <main class="la-panel" id="la-panel">
+      <div class="la-panel-inner" id="la-panel-inner"></div>
+    </main>
+  </div>
+
+  <div class="la-tip" id="la-tip" role="tooltip"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+  <script type="module" src="/js/live-archive/main.js"></script>
+</body>
+</html>

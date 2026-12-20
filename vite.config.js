@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import { resolve } from 'path'
 import fs from 'fs'
 
@@ -70,8 +70,45 @@ function cmsApi() {
   }
 }
 
+// Dev-only: serve /api/live-archive. Runs the real handler when Upstash creds are in
+// .env.local (vercel env pull .env.local); otherwise serves scripts/la-seed.json read-only.
+function liveArchiveApi() {
+  return {
+    name: 'live-archive-api',
+    configureServer(server) {
+      server.middlewares.use('/api/live-archive', async (req, res) => {
+        const send = (code, obj) => { res.statusCode = code; res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)) }
+        try {
+          const url = new URL(req.originalUrl || req.url, 'http://localhost')
+          let body = {}
+          if (req.method === 'POST') {
+            const raw = await new Promise(r => { let b = ''; req.on('data', c => { b += c }); req.on('end', () => r(b)) })
+            body = raw ? JSON.parse(raw) : {}
+          }
+          if (!process.env.UPSTASH_REDIS_REST_URL) {
+            if (req.method !== 'GET') return send(503, { error: 'Upstash is not configured locally. Run: vercel env pull .env.local' })
+            const seedPath = resolve(__dirname, 'scripts/la-seed.json')
+            const seed = fs.existsSync(seedPath) ? JSON.parse(fs.readFileSync(seedPath, 'utf8')) : { venues: {}, artists: {} }
+            return send(200, { venues: seed.venues, venueAliases: {}, artists: seed.artists, artistAliases: {}, seed: true })
+          }
+          const mod = await server.ssrLoadModule('/api/live-archive.js')
+          const shim = {
+            status(c) { res.statusCode = c; return shim },
+            json(o) { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(o)); return shim },
+            setHeader: (...a) => res.setHeader(...a),
+            end: (...a) => res.end(...a),
+          }
+          await mod.default(Object.assign(req, { query: Object.fromEntries(url.searchParams), body, laDevBypass: true }), shim)
+        } catch (e) {
+          send(500, { error: e.message })
+        }
+      })
+    },
+  }
+}
+
 // Custom plugin: rewrites deep sub-routes to their page's index.html
-// so that refreshing on a History API URL (e.g. /concert-archive/artists/coldplay)
+// so that refreshing on a History API URL (e.g. /live-archive/artists/coldplay)
 // serves the right HTML rather than a 404.
 function mpaFallback() {
   return {
@@ -83,8 +120,13 @@ function mpaFallback() {
         // Don't rewrite real file requests (JS, CSS, assets, etc.)
         if (/\.\w+$/.test(url)) return next()
 
-        if (url.startsWith('/concert-archive')) {
-          req.url = '/concert-archive/index.html'
+        if (url.startsWith('/live-archive')) {
+          req.url = '/live-archive/index.html'
+        } else if (url.startsWith('/concert-archive')) {
+          res.statusCode = 301
+          res.setHeader('Location', url.replace('/concert-archive', '/live-archive'))
+          res.end()
+          return
         } else if (url.startsWith('/experience/portfolio')) {
           req.url = '/experience/portfolio/index.html'
         } else if (url.startsWith('/about-me')) {
@@ -105,10 +147,14 @@ function mpaFallback() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+ // Upstash keys are Production-only in Vercel; fall back to .env.production.local for local dev
+ const env = { ...loadEnv('production', process.cwd(), ''), ...loadEnv(mode, process.cwd(), '') }
+ for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) if (env[k] && !process.env[k]) process.env[k] = env[k]
+ return {
   root: '.',
   appType: 'mpa',
-  plugins: [cmsApi(), mpaFallback()],
+  plugins: [cmsApi(), liveArchiveApi(), mpaFallback()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
@@ -117,7 +163,7 @@ export default defineConfig({
         main: resolve(__dirname, 'index.html'),
         aboutMe: resolve(__dirname, 'about-me/index.html'),
         experience: resolve(__dirname, 'experience/index.html'),
-        concertArchive: resolve(__dirname, 'concert-archive/index.html'),
+        liveArchive: resolve(__dirname, 'live-archive/index.html'),
         sayHi: resolve(__dirname, 'say-hi/index.html'),
         portfolio: resolve(__dirname, 'experience/portfolio/index.html'),
         login: resolve(__dirname, 'login/index.html'),
@@ -126,4 +172,5 @@ export default defineConfig({
       },
     },
   },
+ }
 })

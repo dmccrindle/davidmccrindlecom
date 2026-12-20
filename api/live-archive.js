@@ -1,0 +1,129 @@
+// Live Archive venues + artists.
+//   GET  /api/live-archive               public: all venues, artists and aliases
+//   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet
+//   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
+import {
+  K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
+  geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
+} from './_lib/la-core.js';
+
+export const config = { maxDuration: 60 };
+
+function getCookie(req, name) {
+  const m = (req.headers.cookie || '').match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+async function isCms(req) {
+  if (req.laDevBypass) return true; // set only by the local Vite dev middleware
+  const token = getCookie(req, 'cms_token');
+  const secret = process.env.CMS_SECRET;
+  if (!token || !secret) return false;
+  const { createHmac } = await import('crypto');
+  return token === createHmac('sha256', secret).update('cms:authenticated').digest('hex');
+}
+
+const now = () => new Date().toISOString();
+const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Number(v));
+const str = v => (v == null ? '' : String(v).trim());
+
+// Fields the CMS may edit
+const VENUE_FIELDS = { name: str, city: str, country: str, address: str, lat: num, lng: num, image: str, verified: Boolean };
+const ARTIST_FIELDS = { name: str, image: str, imagePos: str, theme: str, mbid: str, verified: Boolean };
+
+function applyPatch(rec, patch, fields) {
+  for (const [k, fn] of Object.entries(fields)) if (k in (patch || {})) rec[k] = fn(patch[k]);
+  rec.updatedAt = now();
+  return rec;
+}
+
+// Point every alias of `from` (and `from` itself) at `into`.
+async function merge(aliasHash, recHash, from, into) {
+  if (!from || !into || from === into) throw new Error('from and into must differ');
+  const aliases = await redis(['HGETALL', aliasHash]) || [];
+  const cmds = [['HSET', aliasHash, from, into], ['HDEL', recHash, from]];
+  for (let i = 0; i < aliases.length; i += 2) if (aliases[i + 1] === from) cmds.push(['HSET', aliasHash, aliases[i], into]);
+  await pipeline(cmds);
+}
+
+export default async function handler(req, res) {
+  if (!hasStore()) return res.status(503).json({ error: 'Upstash is not configured' });
+  const action = req.query?.action || req.body?.action;
+
+  try {
+    if (req.method === 'GET' && !action) {
+      res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=86400');
+      return res.status(200).json(await getAll());
+    }
+
+    if (req.method === 'GET' && action === 'cron') {
+      const secret = process.env.CRON_SECRET;
+      if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).end();
+      return res.status(200).json(await sync({ budgetMs: 45000 }));
+    }
+
+    if (req.method !== 'POST') return res.status(405).end();
+    if (!await isCms(req)) return res.status(401).json({ error: 'Unauthorized' });
+    const b = req.body || {};
+
+    switch (action) {
+      case 'sync':
+        return res.status(200).json(await sync({ budgetMs: 40000 }));
+
+      case 'search':
+        return res.status(200).json(await searchPlaces(str(b.q)));
+
+      case 'saveVenue': {
+        const rec = await getOne(K.venues, b.key);
+        if (!rec) return res.status(404).json({ error: 'No such venue' });
+        applyPatch(rec, b.patch, VENUE_FIELDS);
+        if (b.patch && ('lat' in b.patch || 'lng' in b.patch)) { rec.source = 'manual'; rec.confidence = 'high'; }
+        return res.status(200).json(await putOne(K.venues, b.key, rec));
+      }
+
+      case 'regeocodeVenue': {
+        const rec = await getOne(K.venues, b.key);
+        if (!rec) return res.status(404).json({ error: 'No such venue' });
+        const g = await geocodeVenue(rec);
+        Object.assign(rec, { lat: g.lat, lng: g.lng, address: g.address || rec.address, source: g.source, confidence: g.confidence, osm: g.osm || '', verified: false, updatedAt: now() });
+        if (!rec.image) rec.image = await resolveVenueImage(rec.name, rec.city);
+        return res.status(200).json(await putOne(K.venues, b.key, rec));
+      }
+
+      case 'mergeVenue':
+        await merge(K.venueAlias, K.venues, b.from, b.into);
+        return res.status(200).json({ ok: true });
+
+      case 'unmergeVenue':
+        await redis(['HDEL', K.venueAlias, b.alias]);
+        return res.status(200).json({ ok: true });
+
+      case 'saveArtist': {
+        const rec = await getOne(K.artists, b.slug);
+        if (!rec) return res.status(404).json({ error: 'No such artist' });
+        return res.status(200).json(await putOne(K.artists, b.slug, applyPatch(rec, b.patch, ARTIST_FIELDS)));
+      }
+
+      case 'refreshArtist': {
+        const rec = await getOne(K.artists, b.slug);
+        if (!rec) return res.status(404).json({ error: 'No such artist' });
+        const r = await resolveArtist(rec.name, rec.festival);
+        Object.assign(rec, { image: r.image, imageSource: r.imageSource || '', wiki: r.wiki || '', mbid: r.mbid || rec.mbid || '', wikidata: r.wikidata || rec.wikidata || '', updatedAt: now() });
+        return res.status(200).json(await putOne(K.artists, b.slug, rec));
+      }
+
+      case 'mergeArtist':
+        await merge(K.artistAlias, K.artists, b.from, b.into);
+        return res.status(200).json({ ok: true });
+
+      case 'unmergeArtist':
+        await redis(['HDEL', K.artistAlias, b.alias]);
+        return res.status(200).json({ ok: true });
+
+      default:
+        return res.status(400).json({ error: 'Unknown action' });
+    }
+  } catch (e) {
+    return res.status(500).json({ error: e.message });
+  }
+}

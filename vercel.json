@@ -1,10 +1,46 @@
 {
+  "redirects": [
+    {
+      "source": "/concert-archive",
+      "destination": "/live-archive/",
+      "permanent": true
+    },
+    {
+      "source": "/concert-archive/:path*",
+      "destination": "/live-archive/:path*",
+      "permanent": true
+    }
+  ],
   "rewrites": [
-    { "source": "/vibin", "destination": "/vibin/index.html" },
-    { "source": "/vibin/", "destination": "/vibin/index.html" },
-    { "source": "/concert-archive/:path+", "destination": "/concert-archive/index.html" },
-    { "source": "/experience/portfolio/:path+", "destination": "/experience/portfolio/index.html" },
-    { "source": "/login/:path+", "destination": "/login/index.html" },
-    { "source": "/cms/:path+", "destination": "/cms/index.html" }
+    {
+      "source": "/vibin",
+      "destination": "/vibin/index.html"
+    },
+    {
+      "source": "/vibin/",
+      "destination": "/vibin/index.html"
+    },
+    {
+      "source": "/live-archive/:path+",
+      "destination": "/live-archive/index.html"
+    },
+    {
+      "source": "/experience/portfolio/:path+",
+      "destination": "/experience/portfolio/index.html"
+    },
+    {
+      "source": "/login/:path+",
+      "destination": "/login/index.html"
+    },
+    {
+      "source": "/cms/:path+",
+      "destination": "/cms/index.html"
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/live-archive?action=cron",
+      "schedule": "0 10 * * *"
+    }
   ]
 }
