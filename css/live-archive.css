@@ -517,6 +517,7 @@ body:not(.view-home):not(.la-map-is-full) .la-otd { translate: 0 100%; visibilit
 .la-tl-recap:hover { background: #fff; }
 
 /* Favourite + note on a show page */
+.la-kind { display: inline-block; margin-bottom: 10px; padding: 5px 9px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
 .la-fav { display: flex; flex-direction: column; gap: 8px; }
 .la-fav-star { align-self: flex-start; padding: 5px 10px; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
 .la-fav-note { font-size: clamp(20px, 1.8vw, 28px); font-weight: 300; font-style: italic; line-height: 1.2; }

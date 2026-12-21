@@ -137,6 +137,14 @@
 
     .hint { font-size: 11px; color: #444; margin-top: 2px; }
 
+    /* ── Show type: Band / Festival / Comedy ── */
+    .kind-seg { display: flex; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 8px; padding: 4px; gap: 4px; }
+    .kind-seg label { flex: 1; margin: 0; cursor: pointer; }
+    .kind-seg input { position: absolute; opacity: 0; pointer-events: none; }
+    .kind-seg span { display: block; text-align: center; padding: 8px 6px; border-radius: 5px; font-size: 14px; color: #888; text-transform: none; letter-spacing: 0; transition: background 0.15s, color 0.15s; }
+    .kind-seg input:checked + span { background: #7c3aed; color: #fff; }
+    .kind-seg input:focus-visible + span { outline: 2px solid #a78bfa; }
+
     /* ── Date warning ── */
     .date-warning {
       display: none;
@@ -366,14 +374,8 @@
           </div>
 
           <div class="form-group">
-            <label>Festival?</label>
-            <div class="festival-row">
-              <span id="festival-label">No</span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="f-festival" onchange="updateFestivalLabel(this)" />
-                <span class="toggle-track"></span>
-              </label>
-            </div>
+            <label>Type</label>
+            <div class="kind-seg" role="radiogroup" aria-label="Show type"><label><input type="radio" name="f-kind" value="band" checked><span>Band</span></label><label><input type="radio" name="f-kind" value="festival"><span>Festival</span></label><label><input type="radio" name="f-kind" value="comedy"><span>Comedy</span></label></div>
           </div>
 
           <div class="form-group">
@@ -586,8 +588,28 @@
 
     // ── Add form ────────────────────────────────────
 
-    function updateFestivalLabel(cb) {
-      document.getElementById('festival-label').textContent = cb.checked ? 'Yes' : 'No';
+    // Show type. Festival is the sheet's own column; comedy is stored in the Live Archive
+    // database (keyed by date + artist), because the sheet can't hold it.
+    const KINDS = [['band', 'Band'], ['festival', 'Festival'], ['comedy', 'Comedy']];
+    const kindSeg = (name, kind) => `<div class="kind-seg" role="radiogroup" aria-label="Show type">${KINDS.map(([v, l]) =>
+      `<label><input type="radio" name="${name}" value="${v}"${v === kind ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>`;
+    let kindMap = {}; // showKey -> 'comedy'
+    const slugifyKey = n => String(n || '').toLowerCase().replace(/['’]/g, '').replace(/&/g, 'and').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const keyOf = (iso, artist) => `${iso}|${slugifyKey(artist)}`; // same as js/live-archive/keys.js showKey
+    async function laAdminReady() {
+      if (window.laAdmin) return window.laAdmin;
+      await new Promise(r => window.addEventListener('la-admin-ready', r, { once: true }));
+      return window.laAdmin;
+    }
+    async function loadKinds() {
+      try { kindMap = await (await laAdminReady()).showKinds(); } catch { kindMap = {}; }
+    }
+    async function saveKind(iso, artist, kind, prev) {
+      const la = await laAdminReady();
+      if (prev && prev.key !== keyOf(iso, artist) && prev.kind === 'comedy') await la.setShowKind(prev.iso, prev.artist, '');
+      if (kind === 'comedy' || kindMap[keyOf(iso, artist)] === 'comedy') await la.setShowKind(iso, artist, kind === 'comedy' ? 'comedy' : '');
+      await loadKinds();
+      if (currentTab === 'edit') renderEditList();
     }
 
     function toCSVDate(isoDate) {
@@ -613,7 +635,7 @@
         date:     toCSVDate(document.getElementById('f-date').value),
         artist:   document.getElementById('f-artist').value.trim(),
         support:  document.getElementById('f-support').value.trim(),
-        festival: document.getElementById('f-festival').checked,
+        festival: document.querySelector('input[name="f-kind"]:checked').value === 'festival',
         tour:     document.getElementById('f-tour').value.trim(),
         venue:    document.getElementById('f-venue').value.trim(),
         city:     document.getElementById('f-city').value.trim(),
@@ -623,11 +645,12 @@
       };
 
       try {
+        const kind = document.querySelector('input[name="f-kind"]:checked').value;
         await sheetsPost({ action: 'add', ...payload });
-        status.textContent = `✓ Added "${payload.artist}" on ${payload.date}`;
+        if (kind === 'comedy') await saveKind(csvDateToISO(payload.date), payload.artist, 'comedy');
+        status.textContent = `✓ Added "${payload.artist}" on ${payload.date}${kind === 'comedy' ? ' (comedy)' : ''}`;
         status.className = 'submit-status ok';
         e.target.reset();
-        document.getElementById('festival-label').textContent = 'No';
       } catch (err) {
         status.textContent = `✗ ${err.message}`;
         status.className = 'submit-status err';
@@ -708,15 +731,8 @@
               <input type="text" class="ef-support" value="${escAttr(r.support)}" placeholder="e.g. Pixies; Weezer">
             </div>
             <div class="ef-group">
-              <label>Festival</label>
-              <div class="festival-row">
-                <span class="ef-festival-label">${r.festival ? 'Yes' : 'No'}</span>
-                <label class="toggle-switch">
-                  <input type="checkbox" class="ef-festival"${r.festival ? ' checked' : ''}
-                    onchange="this.closest('.edit-row').querySelector('.ef-festival-label').textContent=this.checked?'Yes':'No'">
-                  <span class="toggle-track"></span>
-                </label>
-              </div>
+              <label>Type</label>
+              ${kindSeg(`ef-kind-${r.idx}`, r.festival ? 'festival' : kindMap[keyOf(isoDate, r.artist)] === 'comedy' ? 'comedy' : 'band')}
             </div>
             <div class="ef-group ef-two">
               <label>Tour</label>
@@ -767,7 +783,7 @@
         date:     toCSVDate(isoDate),
         artist:   row.querySelector('.ef-artist').value.trim(),
         support:  row.querySelector('.ef-support').value.trim(),
-        festival: row.querySelector('.ef-festival').checked,
+        festival: row.querySelector('.kind-seg input:checked').value === 'festival',
         tour:     row.querySelector('.ef-tour').value.trim(),
         venue:    row.querySelector('.ef-venue').value.trim(),
         city:     row.querySelector('.ef-city').value.trim(),
@@ -777,7 +793,12 @@
       };
 
       try {
+        const kind = row.querySelector('.kind-seg input:checked').value;
+        const before = allRows.find(x => x.idx === idx);
+        const prevIso = before && csvDateToISO(before.date);
+        const prev = before && { iso: prevIso, artist: before.artist, key: keyOf(prevIso, before.artist), kind: kindMap[keyOf(prevIso, before.artist)] };
         await sheetsPost({ action: 'edit', ...payload });
+        await saveKind(isoDate, payload.artist, kind, prev);
         status.textContent = '✓ Saved';
         status.className = 'row-status ok';
       } catch (e) {
@@ -994,6 +1015,7 @@
           </div>`
         ).join('');
 
+        await loadKinds();
         if (currentTab === 'edit') renderEditList();
       } catch (err) {
         console.error('loadData failed:', err);

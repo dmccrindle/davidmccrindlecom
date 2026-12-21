@@ -565,4 +565,14 @@ function renderShows() {
   }).join('') : '<p style="color:#777;font-size:13px;padding:14px 6px">No shows match.</p>';
 }
 
-window.laAdmin = { loadVenuesTab, loadArtistsTab, loadShowsTab };
+// Show type (band / festival / comedy) for the Add and Edit forms. Festival is the sheet's
+// own column; comedy is stored with the show's favourite/note record.
+async function showKinds() {
+  const d = await load(true).catch(() => null);
+  const out = {};
+  Object.entries(d?.shows || {}).forEach(([k, v]) => { if (v.kind) out[k] = v.kind; });
+  return out;
+}
+const setShowKind = (date, artist, kind) => post('saveShow', { key: showKey({ date, artist }), patch: { kind } });
+
+window.laAdmin = { loadVenuesTab, loadArtistsTab, loadShowsTab, showKinds, setShowKind, showKey };

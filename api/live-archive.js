@@ -2,7 +2,7 @@
 //   GET  /api/live-archive               public: all venues, artists and aliases
 //   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
-//        saveShow {key, patch: {fav, note}} stores favourites for the yearly Recap
+//        saveShow {key, patch: {fav, note, kind}} favourites for the yearly Recap; kind 'comedy' marks comedy shows
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
@@ -119,8 +119,11 @@ export default async function handler(req, res) {
         const rec = (await getOne(K.shows, b.key)) || { fav: false, note: '' };
         if ('fav' in (b.patch || {})) rec.fav = !!b.patch.fav;
         if ('note' in (b.patch || {})) rec.note = str(b.patch.note).slice(0, 200);
+        // Festival lives in the sheet; comedy (which the sheet can't hold) lives here
+        if ('kind' in (b.patch || {})) rec.kind = b.patch.kind === 'comedy' ? 'comedy' : '';
+        if (!rec.kind) delete rec.kind;
         rec.updatedAt = now();
-        if (!rec.fav && !rec.note) { await redis(['HDEL', K.shows, b.key]); return res.status(200).json({ ...rec, key: b.key }); }
+        if (!rec.fav && !rec.note && !rec.kind) { await redis(['HDEL', K.shows, b.key]); return res.status(200).json({ ...rec, key: b.key }); }
         return res.status(200).json(await putOne(K.shows, b.key, rec));
       }
 

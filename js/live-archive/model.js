@@ -36,6 +36,8 @@ export function buildModel(shows, db) {
     const meta = db.shows?.[s.key];
     s.fav = !!meta?.fav;
     s.note = meta?.note || s.notes || '';
+    // Festival comes from the sheet; comedy is set in the CMS and stored with the show record
+    s.kind = s.festival ? 'festival' : meta?.kind === 'comedy' ? 'comedy' : 'band';
     s.artist = canon(s.artist);
     if (s.support) s.support = s.support.split(';').map(x => canon(x.trim())).join('; ');
     const n = (visits.get(s.vkey) || 0) + 1;

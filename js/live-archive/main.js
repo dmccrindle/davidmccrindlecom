@@ -530,7 +530,7 @@ function viewShow(s) {
     </li>`).join('');
   const extra = `<div class="la-hero-date"><small>${p.day}</small><b>${p.d}</b><small>${p.mon} ${p.y}</small></div>
     <div class="la-hero-num" aria-label="Show number ${s.num}">#${s.num}</div>`;
-  const tour = s.tour ? `<p class="la-tour">${esc(s.tour)}</p>` : '';
+  const tour = (s.kind === 'comedy' ? '<p class="la-kind">Comedy</p>' : '') + (s.tour ? `<p class="la-tour">${esc(s.tour)}</p>` : '');
   const note = s.fav || s.note ? `<div class="la-fav">${s.fav ? '<span class="la-fav-star">★ Favourite</span>' : ''}${s.note ? `<p class="la-fav-note">“${esc(s.note)}”</p>` : ''}</div>` : '';
   const total = ARTISTS.get(s.artist)?.shows.length || 0;
   const seen = !s.festival && total ? `<a class="la-count la-count-link" href="${artistUrl(s.artist)}">
