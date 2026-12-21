@@ -136,6 +136,17 @@ export function describe(d, path) {
     });
   }
 
+  if (sec === 'stats') {
+    if (id && !['artists', 'places', 'time'].includes(id)) return out(home);
+    const top = [...d.artists.values()].sort((a, b) => b.shows.length - a.shows.length)[0];
+    return out({
+      ...home,
+      title: "David's All-time Stats | Live Archive",
+      desc: `${total} shows since ${first}. Most seen: ${top?.name} (${top?.shows.length}). Top acts, venues, cities, gig nights and the biggest years.`,
+      card: { ...home.card, theme: THEMES.find(t => t.name === 'lime'), kicker: `Every gig since ${first}`, head: 'All-time Stats' },
+    });
+  }
+
   if (sec === 'dates') {
     const s = id && d.byNum.get(Number(id));
     if (!s) {

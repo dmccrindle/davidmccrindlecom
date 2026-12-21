@@ -6,6 +6,7 @@ import { themeFor, themeStyle, setThemeDb } from './themes.js';
 import { hydrateImages, setImageDb, getImage, loadImg } from './images.js';
 import { buildModel, byFavRank } from './model.js';
 import { openRecap, closeRecap } from './recap.js';
+import { openStats, closeStats, STAT_TABS } from './stats.js';
 import * as MAP from './map.js';
 
 const BASE = '/live-archive';
@@ -296,6 +297,18 @@ function recapCtx() {
     venueUrl: v => `${BASE}/venues/${v.slug}`,
     datesUrl: `${BASE}/dates`,
     onClose: () => (history.state?.depth > 0 ? history.back() : go(`${BASE}/`)),
+  };
+}
+
+function statsCtx() {
+  return {
+    ...recapCtx(),
+    // Tab changes swap the URL in place so Back still leaves Stats in one step
+    onTab: tab => {
+      history.replaceState(history.state, '', `${BASE}/stats${tab === 'overview' ? '' : `/${tab}`}`);
+      ui.lastPath = location.pathname;
+      document.title = `${STAT_TABS.find(t => t.id === tab).label} | Stats | Live Archive | David McCrindle`;
+    },
   };
 }
 
@@ -819,6 +832,7 @@ function render() {
   let title = 'Live Archive';
   let mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(); };
   let recap = null;
+  let stats = null;
 
   if (sec === 'dates' && id) {
     const s = BY_NUM.get(Number(id));
@@ -850,11 +864,19 @@ function render() {
     recap = Number(id) || recapYear();
     if (!recap || !timelineYears().includes(recap) || !recapReady(recap)) return go(`${BASE}/`, true);
     title = `${recap} Recap`;
+  } else if (sec === 'stats') {
+    stats = STAT_TABS.some(t => t.id === id) ? id : 'overview';
+    if (id && id !== stats) return go(`${BASE}/stats`, true);
+    title = `${STAT_TABS.find(t => t.id === stats).label} | Stats`;
   } else if (sec !== 'home') {
     return go(`${BASE}/`, true);
   }
 
-  if (recap) openRecap(recap, recapCtx()); else closeRecap();
+  // Close before opening, so moving between Recap and Stats keeps the page lifted
+  if (!recap) closeRecap();
+  if (!stats) closeStats();
+  if (recap) openRecap(recap, recapCtx());
+  if (stats) openStats(stats, statsCtx());
   setActiveSection(sec === 'home' || sec === 'recap' ? null : sec);
   document.body.classList.toggle('is-show', sec === 'dates' && !!id);
   const from = ui.lastPath;
