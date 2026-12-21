@@ -4,6 +4,8 @@
 //                                        then look for setlists for the last 60 days of shows
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
 //        saveShow {key, patch: {fav, note, kind}} favourites (fav = rank 1-3) for the yearly Recap; kind 'comedy' marks comedy shows
+//        uploadPhoto {kind: 'artist'|'venue', id, data: 'data:image/jpeg;base64,...', imagePos}  David's own photo
+//        removePhoto {kind, id}  drop it and go back to the automatic image
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
@@ -11,6 +13,7 @@ import {
 import { loadData } from './_lib/la-share.js';
 import { artistRecFrom } from '../js/live-archive/model.js';
 import { SETLISTS, refreshRecent } from './_lib/setlistfm.js';
+import { PHOTO_ID } from './la-photo.js';
 
 export const config = { maxDuration: 60 };
 
@@ -33,13 +36,22 @@ const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? null : Numb
 const str = v => (v == null ? '' : String(v).trim());
 
 // Fields the CMS may edit
-const VENUE_FIELDS = { name: str, city: str, country: str, address: str, lat: num, lng: num, image: str, verified: Boolean };
+const VENUE_FIELDS = { name: str, city: str, country: str, address: str, lat: num, lng: num, image: str, imagePos: str, verified: Boolean };
 const ARTIST_FIELDS = { name: str, image: str, imagePos: str, theme: str, mbid: str, verified: Boolean };
 
 function applyPatch(rec, patch, fields) {
   for (const [k, fn] of Object.entries(fields)) if (k in (patch || {})) rec[k] = fn(patch[k]);
   rec.updatedAt = now();
   return rec;
+}
+
+// Uploaded photos live in their own hash; the record's image points at /api/la-photo.
+const MAX_PHOTO = 650 * 1024;
+const photoTarget = kind => (kind === 'venue' ? { kind: 'venue', hash: K.venues } : { kind: 'artist', hash: K.artists });
+const isUpload = url => String(url || '').startsWith('/api/la-photo?');
+// When a record stops using its uploaded photo, delete the stored bytes.
+async function dropPhoto(kind, id, before, after) {
+  if (isUpload(before) && before !== after) await redis(['HDEL', K.photos, `${kind}:${id}`]);
 }
 
 // Point every alias of `from` (and `from` itself) at `into`.
@@ -97,7 +109,9 @@ export default async function handler(req, res) {
       case 'saveVenue': {
         const rec = await getOne(K.venues, b.key);
         if (!rec) return res.status(404).json({ error: 'No such venue' });
+        const before = rec.image;
         applyPatch(rec, b.patch, VENUE_FIELDS);
+        if (rec.image !== before) { await dropPhoto('venue', b.key, before, rec.image); if (!isUpload(rec.image)) rec.imageSource = rec.image ? 'url' : ''; }
         if (b.patch && ('lat' in b.patch || 'lng' in b.patch)) { rec.source = 'manual'; rec.confidence = 'high'; }
         return res.status(200).json(await putOne(K.venues, b.key, rec));
       }
@@ -107,7 +121,7 @@ export default async function handler(req, res) {
         if (!rec) return res.status(404).json({ error: 'No such venue' });
         const g = await geocodeVenue(rec);
         Object.assign(rec, { lat: g.lat, lng: g.lng, address: g.address || rec.address, source: g.source, confidence: g.confidence, osm: g.osm || '', verified: false, updatedAt: now() });
-        if (!rec.image) rec.image = await resolveVenueImage(rec.name, rec.city);
+        if (!rec.image) rec.image = await resolveVenueImage(rec.name, rec.city);  // keeps an uploaded photo
         return res.status(200).json(await putOne(K.venues, b.key, rec));
       }
 
@@ -122,13 +136,17 @@ export default async function handler(req, res) {
       case 'saveArtist': {
         const rec = await getOne(K.artists, b.slug);
         if (!rec) return res.status(404).json({ error: 'No such artist' });
-        return res.status(200).json(await putOne(K.artists, b.slug, applyPatch(rec, b.patch, ARTIST_FIELDS)));
+        const before = rec.image;
+        applyPatch(rec, b.patch, ARTIST_FIELDS);
+        if (rec.image !== before) { await dropPhoto('artist', b.slug, before, rec.image); if (!isUpload(rec.image)) rec.imageSource = rec.image ? 'url' : ''; }
+        return res.status(200).json(await putOne(K.artists, b.slug, rec));
       }
 
       case 'refreshArtist': {
         const rec = await getOne(K.artists, b.slug);
         if (!rec) return res.status(404).json({ error: 'No such artist' });
         const r = await resolveArtist(rec.name, rec.festival);
+        await dropPhoto('artist', b.slug, rec.image, r.image);
         Object.assign(rec, { image: r.image, imageSource: r.imageSource || '', wiki: r.wiki || '', mbid: r.mbid || rec.mbid || '', wikidata: r.wikidata || rec.wikidata || '', updatedAt: now() });
         return res.status(200).json(await putOne(K.artists, b.slug, rec));
       }
@@ -149,6 +167,42 @@ export default async function handler(req, res) {
         rec.updatedAt = now();
         if (!rec.fav && !rec.note && !rec.kind) { await redis(['HDEL', K.shows, b.key]); return res.status(200).json({ ...rec, key: b.key }); }
         return res.status(200).json(await putOne(K.shows, b.key, rec));
+      }
+
+      case 'uploadPhoto': {
+        const { kind, hash } = photoTarget(b.kind);
+        const id = str(b.id);
+        if (!PHOTO_ID.test(`${kind}:${id}`)) return res.status(400).json({ error: 'Bad id' });
+        const rec = await getOne(hash, id);
+        if (!rec) return res.status(404).json({ error: `No such ${kind}` });
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(str(b.data));
+        if (!m) return res.status(400).json({ error: 'Send the photo as a JPEG' });
+        const bytes = Buffer.from(m[1], 'base64');
+        if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return res.status(400).json({ error: 'That is not a JPEG' });
+        if (bytes.length > MAX_PHOTO) return res.status(413).json({ error: 'Photo is too large' });
+        await redis(['HSET', K.photos, `${kind}:${id}`, m[1]]);
+        rec.image = `/api/la-photo?id=${encodeURIComponent(`${kind}:${id}`)}&v=${Date.now().toString(36)}`;
+        rec.imageSource = 'upload';
+        rec.imagePos = str(b.imagePos);
+        rec.updatedAt = now();
+        return res.status(200).json(await putOne(hash, id, rec));
+      }
+
+      case 'removePhoto': {
+        // Back to the automatic image (Wikipedia / Deezer / etc.)
+        const { kind, hash } = photoTarget(b.kind);
+        const id = str(b.id);
+        const rec = await getOne(hash, id);
+        if (!rec) return res.status(404).json({ error: `No such ${kind}` });
+        await redis(['HDEL', K.photos, `${kind}:${id}`]);
+        if (kind === 'artist') {
+          const r = await resolveArtist(rec.name, rec.festival);
+          Object.assign(rec, { image: r.image || null, imageSource: r.imageSource || '', imagePos: '' });
+        } else {
+          Object.assign(rec, { image: (await resolveVenueImage(rec.name, rec.city)) || null, imageSource: '', imagePos: '' });
+        }
+        rec.updatedAt = now();
+        return res.status(200).json(await putOne(hash, id, rec));
       }
 
       case 'mergeArtist':
