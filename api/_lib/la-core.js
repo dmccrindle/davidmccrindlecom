@@ -7,6 +7,7 @@ import { findArtistImage } from '../../js/live-archive/artist-match.js';
 //   la:venue_alias   HASH  rawKey    -> canonical venueKey   (merged duplicates)
 //   la:artists       HASH  slug      -> JSON artist record
 //   la:artist_alias  HASH  rawSlug   -> canonical slug
+//   la:shows         HASH  showKey   -> JSON { fav, note }   (CMS favourites for the Recap; showKey = date|artist-slug)
 // venueKey = slugify(venue) + '|' + cityKey(city), identical to the front end's s.vkey.
 
 export const K = {
@@ -14,6 +15,7 @@ export const K = {
   venueAlias: 'la:venue_alias',
   artists: 'la:artists',
   artistAlias: 'la:artist_alias',
+  shows: 'la:shows',
 };
 
 export const SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1gxpotmHLzFGaP7GhPWzcEqILO8cB_U0H6YubtvwJ4R4/export?format=csv&gid=1073946958';
@@ -57,14 +59,15 @@ function hashToObject(arr, parse = true) {
 }
 
 export async function getAll() {
-  const [v, va, a, aa] = await pipeline([
-    ['HGETALL', K.venues], ['HGETALL', K.venueAlias], ['HGETALL', K.artists], ['HGETALL', K.artistAlias],
+  const [v, va, a, aa, sh] = await pipeline([
+    ['HGETALL', K.venues], ['HGETALL', K.venueAlias], ['HGETALL', K.artists], ['HGETALL', K.artistAlias], ['HGETALL', K.shows],
   ]);
   return {
     venues: hashToObject(v),
     venueAliases: hashToObject(va, false),
     artists: hashToObject(a),
     artistAliases: hashToObject(aa, false),
+    shows: hashToObject(sh),
   };
 }
 

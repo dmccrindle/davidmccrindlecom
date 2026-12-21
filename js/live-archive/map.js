@@ -4,6 +4,8 @@ let markers = [];
 let currentSet = null;
 let highlighted = null;
 let handlers = {};
+// Contiguous US: where most of the shows are
+const US = [[25, -124], [49, -67]];
 
 function pinIcon(n) {
   const s = n >= 50 ? 54 : n >= 20 ? 46 : n >= 10 ? 40 : n >= 3 ? 34 : 30;
@@ -23,7 +25,8 @@ export function initMap(el, opts) {
     maxZoom: 16,
     worldCopyJump: true,
     zoomSnap: 0.25,
-  }).setView([40, -60], 3);
+  });
+  map.fitBounds(US, { animate: false });
   map.attributionControl.setPrefix(false);
 
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -102,9 +105,14 @@ function applyHighlight() {
   });
 }
 
-export function focusWorld(compact) {
-  if (compact) map.setView([42, -88], 3, { animate: true });
-  else map.setView([38, -45], 3, { animate: true });
+export function focusWorld() {
+  map.flyToBounds(US, { duration: 1.1, padding: [20, 20] });
+}
+
+// One venue, as close as the map goes
+export function focusMax(lat, lng) {
+  if (!lat) return;
+  map.flyTo([lat, lng], map.getMaxZoom(), { duration: 1.2 });
 }
 
 export function focusPoint(lat, lng, zoom) {

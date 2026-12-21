@@ -343,6 +343,7 @@
       <button class="cms-tab" onclick="switchTab('tracker')">Tracker</button>
       <button class="cms-tab" onclick="switchTab('la-venues')">Venues</button>
       <button class="cms-tab" onclick="switchTab('la-artists')">Artists</button>
+      <button class="cms-tab" onclick="switchTab('la-shows')">Shows</button>
     </div>
 
     <!-- Add tab -->
@@ -519,6 +520,7 @@
     <!-- Live Archive: venues + artists (js/cms/la-admin.js) -->
     <div id="tab-la-venues" class="tab-panel"></div>
     <div id="tab-la-artists" class="tab-panel"></div>
+    <div id="tab-la-shows" class="tab-panel"></div>
 
     <!-- Default tab -->
     <div id="tab-default" class="tab-panel">
@@ -555,7 +557,7 @@
 
     // ── Tabs ────────────────────────────────────────
 
-    const TAB_NAMES = ['add', 'edit', 'audiences', 'projects', 'default', 'tracker', 'la-venues', 'la-artists'];
+    const TAB_NAMES = ['add', 'edit', 'audiences', 'projects', 'default', 'tracker', 'la-venues', 'la-artists', 'la-shows'];
     function switchTab(name, pushState = true) {
       currentTab = name;
       document.querySelectorAll('.cms-tab').forEach((btn, i) => {
@@ -570,6 +572,7 @@
       if (name === 'default') loadDefault();
       if (name === 'tracker') loadTracker();
       if (name === 'la-venues') window.laAdmin ? window.laAdmin.loadVenuesTab() : window.addEventListener('la-admin-ready', () => window.laAdmin.loadVenuesTab(), { once: true });
+      if (name === 'la-shows') window.laAdmin ? window.laAdmin.loadShowsTab() : window.addEventListener('la-admin-ready', () => window.laAdmin.loadShowsTab(), { once: true });
       if (name === 'la-artists') window.laAdmin ? window.laAdmin.loadArtistsTab() : window.addEventListener('la-admin-ready', () => window.laAdmin.loadArtistsTab(), { once: true });
     }
 

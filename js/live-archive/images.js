@@ -91,15 +91,31 @@ export function getImage(name, type, ctx = '') {
 }
 
 // Fill every <img data-img-name> under root once its URL resolves.
+// Load one <img data-img-name> (safe to call repeatedly).
+export function loadImg(img) {
+  if (img.dataset.imgState) return;
+  img.dataset.imgState = 'loading';
+  const { imgName, imgType, imgCtx = '' } = img.dataset;
+  const pos = dbRecord(imgName, imgType, imgCtx)?.imagePos;
+  if (pos) img.style.objectPosition = pos;
+  getImage(imgName, imgType, imgCtx).then(url => {
+    if (!img.isConnected) return;
+    if (!url) { img.closest('[data-img-box]')?.classList.add('noimg'); return; }
+    img.onload = () => img.classList.add('loaded');
+    img.src = url;
+  });
+}
+
+// Lazy images wait until they're near the viewport; hover images wait for loadImg().
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); loadImg(e.target); } });
+}, { rootMargin: '200px' }) : null;
+
+// Fill every <img data-img-name> under root once its URL resolves.
 export function hydrateImages(root) {
   root.querySelectorAll('img[data-img-name]').forEach(img => {
-    const { imgName, imgType, imgCtx = '' } = img.dataset;
-    const pos = dbRecord(imgName, imgType, imgCtx)?.imagePos;
-    if (pos) img.style.objectPosition = pos;
-    getImage(imgName, imgType, imgCtx).then(url => {
-      if (!url || !img.isConnected) return;
-      img.onload = () => img.classList.add('loaded');
-      img.src = url;
-    });
+    if ('imgHover' in img.dataset) return;
+    if ('imgLazy' in img.dataset && io) io.observe(img);
+    else loadImg(img);
   });
 }

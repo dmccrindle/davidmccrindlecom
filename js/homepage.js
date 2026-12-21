@@ -1,3 +1,4 @@
+import './analytics.js';
 // Mobile menu
 window.toggleMobileMenu = function() {
   const menu = document.getElementById('mobile-menu');

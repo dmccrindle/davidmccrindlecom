@@ -27,7 +27,7 @@
     },
     {
       "source": "/live-archive/:path+",
-      "destination": "/live-archive/index.html"
+      "destination": "/api/la-page?path=:path+"
     },
     {
       "source": "/experience/portfolio/:path+",

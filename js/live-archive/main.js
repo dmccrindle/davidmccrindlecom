@@ -3,7 +3,9 @@ import '../../css/live-archive.css';
 import { parseData, applyGeocodedCoords, esc } from '../concert-archive/data.js';
 import { setOnBatchComplete } from '../concert-archive/venue-geocode.js';
 import { themeFor, themeStyle, setThemeDb } from './themes.js';
-import { hydrateImages, setImageDb } from './images.js';
+import { hydrateImages, setImageDb, getImage, loadImg } from './images.js';
+import { buildModel } from './model.js';
+import { openRecap, closeRecap } from './recap.js';
 import * as MAP from './map.js';
 
 const BASE = '/live-archive';
@@ -18,7 +20,7 @@ const ART_BY_SLUG = new Map();
 const VEN_BY_SLUG = new Map();
 
 // Venue + artist records from Upstash (via /api/live-archive). Empty if unavailable.
-const DB = { venues: {}, venueAliases: {}, artists: {}, artistAliases: {}, ok: false };
+const DB = { venues: {}, venueAliases: {}, artists: {}, artistAliases: {}, shows: {}, ok: false };
 
 async function loadDb() {
   try {
@@ -74,59 +76,10 @@ function dateParts(iso) {
 
 function buildIndex(shows) {
   SHOWS = shows;
-  BY_NUM.clear(); ARTISTS.clear(); VENUES.clear(); ART_BY_SLUG.clear(); VEN_BY_SLUG.clear();
-
-  const asc = [...shows].reverse();
-  const visits = new Map();
-  const seen = new Map();
-  asc.forEach((s, i) => {
-    s.num = i + 1;
-    const raw = slugify(s.venue) + '|' + cityKey(s.city);
-    s.vkey = DB.venueAliases[raw] || raw;
-    const vr = DB.venues[s.vkey];
-    if (vr) {
-      s.venue = vr.name || s.venue;
-      s.city = vr.city || s.city;
-      s.address = vr.address || '';
-      if (vr.lat != null && vr.lng != null) { s.lat = vr.lat; s.lng = vr.lng; }
-    }
-    s.artist = canonArtist(s.artist);
-    if (s.support) s.support = s.support.split(';').map(x => canonArtist(x.trim())).join('; ');
-    const n = (visits.get(s.vkey) || 0) + 1;
-    visits.set(s.vkey, n);
-    s.venueNth = n;
-    s.supports = (s.support || '').split(';').map(x => x.trim()).filter(Boolean);
-    s.acts = s.festival ? s.supports : [s.artist, ...s.supports];
-    // Count every appearance (headline or support) up to this show
-    s.acts.forEach(name => seen.set(name, (seen.get(name) || 0) + 1));
-    s.artistNth = seen.get(s.artist) || 0;
-    BY_NUM.set(s.num, s);
-  });
-
-  shows.forEach(s => {
-    s.acts.forEach(name => {
-      if (!ARTISTS.has(name)) ARTISTS.set(name, { name, slug: slugify(name), shows: [] });
-      ARTISTS.get(name).shows.push(s);
-    });
-    if (!s.venue) return;
-    if (!VENUES.has(s.vkey)) {
-      VENUES.set(s.vkey, { key: s.vkey, name: s.venue, city: s.city, country: s.country, address: s.address || '', shows: [] });
-    }
-    VENUES.get(s.vkey).shows.push(s);
-  });
-
-  ARTISTS.forEach(a => ART_BY_SLUG.set(a.slug, a));
-
-  const baseCount = new Map();
-  VENUES.forEach(v => baseCount.set(slugify(v.name), (baseCount.get(slugify(v.name)) || 0) + 1));
-  VENUES.forEach(v => {
-    const base = slugify(v.name);
-    v.slug = baseCount.get(base) > 1 ? `${base}-${cityKey(v.city)}` : base;
-    const located = v.shows.find(s => s.lat);
-    v.lat = located?.lat;
-    v.lng = located?.lng;
-    VEN_BY_SLUG.set(v.slug, v);
-  });
+  const m = buildModel(shows, DB);
+  const fill = (dst, src) => { dst.clear(); src.forEach((v, k) => dst.set(k, v)); };
+  fill(BY_NUM, m.byNum); fill(ARTISTS, m.artists); fill(VENUES, m.venues);
+  fill(ART_BY_SLUG, m.artBySlug); fill(VEN_BY_SLUG, m.venBySlug);
 }
 
 const venueOf = s => VENUES.get(s.vkey);
@@ -211,6 +164,7 @@ function renderTimeline(dir = 0) {
       </label>
       <button class="la-tl-step" data-tl-step="1" aria-label="Next year"${i <= 0 ? ' disabled' : ''}>${CHEV('M5 2l5 5-5 5')}</button>
       <span class="la-tl-count">${total} ${total === 1 ? 'show' : 'shows'}</span>
+      ${total && recapReady(y) ? `<a class="la-tl-recap" href="${recapUrl(y)}">${y} Recap</a>` : ''}
     </div>`;
 }
 
@@ -238,6 +192,35 @@ function bindTimelineNav() {
   });
 }
 
+// ── Recap ──────────────────────────────────────
+
+// A year's recap opens on 1 December of that year (2027's appears in December 2027)
+function recapReady(y) {
+  const now = new Date();
+  return y < now.getFullYear() || (y === now.getFullYear() && now.getMonth() === 11);
+}
+
+// Newest year with a recap
+function recapYear() {
+  return timelineYears().find(recapReady) || null;
+}
+
+// The map-strip button is seasonal: December and January only
+const recapSeason = () => [11, 0].includes(new Date().getMonth());
+
+const recapUrl = y => `${BASE}/recap/${y}`;
+
+function recapCtx() {
+  return {
+    shows: SHOWS, artists: ARTISTS, venues: VENUES, themeFor, getImage, cityKey,
+    hasImage: name => !!artistRec(name)?.image,
+    showUrl, artistUrl,
+    venueUrl: v => `${BASE}/venues/${v.slug}`,
+    datesUrl: `${BASE}/dates`,
+    onClose: () => (history.state?.depth > 0 ? history.back() : go(`${BASE}/`)),
+  };
+}
+
 // ── On this day ────────────────────────────────
 
 // Past shows on today's month/day; failing that, anniversaries in the next week.
@@ -256,19 +239,24 @@ function renderOnThisDay() {
       if (hits.length) { label = i === 1 ? 'Tomorrow' : 'Coming up'; when = `${d.getDate()} ${MON[d.getMonth()]}`; }
     }
   }
-  if (!hits.length) { el.hidden = true; return; }
+  const ry = recapSeason() ? recapYear() : null;
+  const recap = ry ? `<a class="la-otd-recap" href="${recapUrl(ry)}"><small>David's year in shows</small><b>${ry} Recap</b>
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></a>` : '';
+  if (!hits.length && !recap) { el.hidden = true; document.querySelector('.la-map-col').classList.remove('has-otd'); return; }
+  document.querySelector('.la-map-col').classList.add('has-otd');
+  el.hidden = false;
+  if (!hits.length) { otdChips = null; el.innerHTML = `<div class="la-otd-viewport"></div>${recap}`; return; }
   const chips = hits.map(s => {
     const ago = now.getFullYear() - Number(s.date.slice(0, 4));
     return `<a class="la-otd-chip" href="${showUrl(s)}" style="${themeStyle(themeFor(s.artist))}" aria-label="${esc(s.artist)} at ${esc(s.venue)}, ${s.date.slice(0, 4)}">
+      <span class="la-otd-face" data-img-box><img alt="" data-img-name="${esc(s.artist)}" data-img-type="${s.festival ? 'festival' : 'artist'}"></span>
       <span class="la-otd-year">${s.date.slice(0, 4)}<small>${ago} ${ago === 1 ? 'yr' : 'yrs'} ago</small></span>
       <span class="la-otd-name">${esc(s.artist)}</span>
       <span class="la-otd-venue">${esc(s.venue)}</span>
     </a>`;
   }).join('');
   el.innerHTML = `<div class="la-otd-label"><b>${label}</b><span>${when}</span></div>
-    <div class="la-otd-viewport"><div class="la-otd-track">${chips}</div></div>`;
-  el.hidden = false;
-  document.querySelector('.la-map-col').classList.add('has-otd');
+    <div class="la-otd-viewport"><div class="la-otd-track">${chips}</div></div>${recap}`;
   otdChips = { html: chips, n: hits.length };
   fitOnThisDay();
 }
@@ -281,11 +269,13 @@ function fitOnThisDay() {
   const vp = el.querySelector('.la-otd-viewport'), tr = el.querySelector('.la-otd-track');
   tr.classList.remove('is-marquee');
   tr.innerHTML = otdChips.html;
+  hydrateImages(tr);
   const overflow = otdChips.n > 1 && tr.scrollWidth > vp.clientWidth;
   if (!overflow) return;
   tr.insertAdjacentHTML('beforeend', otdChips.html.replace(/<a /g, '<a tabindex="-1" aria-hidden="true" '));
   tr.style.setProperty('--otd-dur', `${Math.max(20, otdChips.n * 7)}s`);
   tr.classList.add('is-marquee');
+  hydrateImages(tr);
 }
 
 // ── Tooltip ────────────────────────────────────
@@ -313,7 +303,15 @@ function bindTimelineTips() {
     if (!dot) return;
     const s = BY_NUM.get(Number(dot.dataset.num));
     const p = dateParts(s.date);
-    showTip(dot, `<b>${esc(s.artist)}</b>${esc(s.venue)}<br>${p.day} ${p.d} ${p.mon} ${p.y}`, themeFor(s.artist));
+    showTip(dot, `<span class="la-tip-img"><img alt=""></span><b>${esc(s.artist)}</b>${esc(s.venue)}<br>${p.day} ${p.d} ${p.mon} ${p.y}`, themeFor(s.artist));
+    const t = tip();
+    t.dataset.num = dot.dataset.num;
+    getImage(s.artist, s.festival ? 'festival' : 'artist').then(url => {
+      const img = t.querySelector('.la-tip-img img');
+      if (!url || !img || t.dataset.num !== dot.dataset.num) { t.querySelector('.la-tip-img')?.remove(); return; }
+      img.onload = () => img.classList.add('loaded');
+      img.src = url;
+    });
   };
   tl.addEventListener('mouseover', enter);
   tl.addEventListener('focusin', enter);
@@ -322,6 +320,10 @@ function bindTimelineTips() {
 }
 
 // ── Panel views ────────────────────────────────
+
+// Artist photo that slides in behind a list row on hover (fetched on first hover)
+const rowPhoto = (name, type = 'artist') =>
+  `<span class="la-row-photo" data-img-box aria-hidden="true"><img alt="" data-img-name="${esc(name)}" data-img-type="${type}" data-img-hover></span>`;
 
 function dateBlock(s) {
   const p = dateParts(s.date);
@@ -360,6 +362,7 @@ function datesRows() {
       html += `<section class="la-year-group" aria-label="${y}"><h2 class="la-year">${y}</h2>`;
     }
     html += `<a class="la-row" href="${showUrl(s)}" data-vkey="${esc(s.vkey)}" style="${themeStyle(themeFor(s.artist))}">
+      ${rowPhoto(s.artist, s.festival ? 'festival' : 'artist')}
       <span class="la-row-text"><span class="la-row-name">${esc(s.artist)}</span></span>
       ${dateBlock(s)}
     </a>`;
@@ -390,6 +393,7 @@ function artistsRows() {
   const list = sortedEntries(ARTISTS, ui.artistsSort).filter(a => matches(q, a.name));
   if (!list.length) return `<p class="la-empty">No artists match “${esc(q)}”.</p>`;
   return list.map(a => `<a class="la-row" href="${BASE}/artists/${a.slug}" style="${themeStyle(themeFor(a.name))}">
+      ${rowPhoto(a.name)}
       <span class="la-row-text"><span class="la-row-name">${esc(a.name)}</span></span>
       ${countBlock(a.shows.length, 'TIME')}
     </a>`).join('');
@@ -452,6 +456,7 @@ function viewShow(s) {
   const extra = `<div class="la-hero-date"><small>${p.day}</small><b>${p.d}</b><small>${p.mon} ${p.y}</small></div>
     <div class="la-hero-num" aria-label="Show number ${s.num}">#${s.num}</div>`;
   const tour = s.tour ? `<p class="la-tour">${esc(s.tour)}</p>` : '';
+  const note = s.fav || s.note ? `<div class="la-fav">${s.fav ? '<span class="la-fav-star">★ Favourite</span>' : ''}${s.note ? `<p class="la-fav-note">“${esc(s.note)}”</p>` : ''}</div>` : '';
   const total = ARTISTS.get(s.artist)?.shows.length || 0;
   const seen = !s.festival && total ? `<a class="la-count la-count-link" href="${artistUrl(s.artist)}">
       ${total === 1 ? 'First and only time' : `${ordinal(s.artistNth)} time`}
@@ -460,6 +465,7 @@ function viewShow(s) {
   return `<article class="la-detail la-enter" style="${themeStyle(themeFor(s.artist))}">
     ${hero({ name: s.artist, imgName: s.artist, imgType: s.festival ? 'festival' : 'artist', imgCtx: s.city, back: `${BASE}/dates`, extra })}
     <div class="la-body la-show-body">
+      ${note}
       ${seen}
       <div class="la-show-left">
         <div>
@@ -481,7 +487,10 @@ function detailRows(shows, primary) {
     const meta = primary === 'venue'
       ? (!s.festival && s.artist !== ui.currentArtist ? `with ${s.artist}` : s.city)
       : (s.supports.length ? `with ${s.supports.slice(0, 2).join(', ')}${s.supports.length > 2 ? ` +${s.supports.length - 2}` : ''}` : '');
+    const thumb = primary === 'artist'
+      ? `<span class="la-thumb la-drow-thumb" data-img-box><img alt="" data-img-name="${esc(s.artist)}" data-img-type="${s.festival ? 'festival' : 'artist'}" data-img-lazy></span>` : '';
     return `<a class="la-drow" href="${showUrl(s)}" data-vkey="${esc(s.vkey)}">
+      ${thumb}
       <span class="la-row-text"><span class="la-drow-name">${esc(name)}</span><span class="la-row-meta">${esc(meta)}</span></span>
       ${dateBlockYear(s)}
     </a>`;
@@ -626,7 +635,8 @@ function render() {
   let view = 'home';
   let html = '';
   let title = 'Live Archive';
-  let mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(false); };
+  let mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(); };
+  let recap = null;
 
   if (sec === 'dates' && id) {
     const s = BY_NUM.get(Number(id));
@@ -634,10 +644,10 @@ function render() {
     view = 'detail';
     html = viewShow(s);
     title = `${s.artist}, ${dateParts(s.date).d} ${dateParts(s.date).mon} ${s.date.slice(0, 4)}`;
-    mapFn = () => { MAP.setShows('all', SHOWS); MAP.highlight(s.vkey); MAP.focusPoint(s.lat, s.lng, 13); };
+    mapFn = () => { MAP.setShows(`show:${s.num}`, [s]); MAP.highlight(s.vkey); MAP.focusMax(s.lat, s.lng); };
   } else if (sec === 'dates') {
     view = 'list'; html = viewDates(); title = 'Dates';
-    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(); };
   } else if (sec === 'artists' && id) {
     const a = ART_BY_SLUG.get(id);
     if (!a) return go(`${BASE}/artists`, true);
@@ -645,7 +655,7 @@ function render() {
     mapFn = () => { MAP.setShows(`artist:${a.slug}`, a.shows); MAP.focusShows(a.shows); };
   } else if (sec === 'artists') {
     view = 'list'; html = viewArtists(); title = 'Artists';
-    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(); };
   } else if (sec === 'venues' && id) {
     const v = VEN_BY_SLUG.get(id);
     if (!v) return go(`${BASE}/venues`, true);
@@ -653,12 +663,17 @@ function render() {
     mapFn = () => { MAP.setShows('all', SHOWS); MAP.highlight(v.key); MAP.focusPoint(v.lat, v.lng, 14); };
   } else if (sec === 'venues') {
     view = 'list'; html = viewVenues(); title = 'Venues';
-    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(true); };
+    mapFn = () => { MAP.setShows('all', SHOWS); MAP.focusWorld(); };
+  } else if (sec === 'recap') {
+    recap = Number(id) || recapYear();
+    if (!recap || !timelineYears().includes(recap) || !recapReady(recap)) return go(`${BASE}/`, true);
+    title = `${recap} Recap`;
   } else if (sec !== 'home') {
     return go(`${BASE}/`, true);
   }
 
-  setActiveSection(sec === 'home' ? null : sec);
+  if (recap) openRecap(recap, recapCtx()); else closeRecap();
+  setActiveSection(sec === 'home' || sec === 'recap' ? null : sec);
   document.body.classList.toggle('is-show', sec === 'dates' && !!id);
   const from = ui.lastPath;
   ui.lastPath = location.pathname;
@@ -691,12 +706,13 @@ const noMotion = () => matchMedia('(max-width: 820px), (prefers-reduced-motion: 
 function splitList(list, row, dir) {
   const H = innerHeight;
   const pivot = row.getBoundingClientRect();
-  const items = list.querySelectorAll('.la-list-head, .la-year, .la-row, .la-empty');
+  // Read every position first, then animate: interleaving the two forces a relayout per row
+  const items = [...list.querySelectorAll('.la-list-head, .la-year, .la-row, .la-empty')]
+    .filter(item => item !== row)
+    .map(item => [item, item.getBoundingClientRect()])
+    .filter(([, r]) => r.height && r.bottom >= 0 && r.top <= H);
   const anims = [];
-  items.forEach(item => {
-    if (item === row) return;
-    const r = item.getBoundingClientRect();
-    if (r.bottom < 0 || r.top > H || !r.height) return;
+  items.forEach(([item, r]) => {
     const up = r.top < pivot.top;
     const off = `translateY(${up ? -(r.bottom + 40) : H - r.top + 40}px)`;
     const frames = dir === 'out' ? [{ transform: 'none' }, { transform: off }] : [{ transform: off }, { transform: 'none' }];
@@ -800,6 +816,7 @@ function bindEvents() {
     e.preventDefault();
     if (a.hasAttribute('data-back') && history.state?.depth > 0) { history.back(); return; }
     if (a.matches('.la-sec.active')) { go(BASE); return; }
+    if (a.dataset.wrYear) ui.datesQuery = a.dataset.wrYear;
     if (a.matches(EXPANDABLE)) expandFrom(a, url.pathname);
     go(url.pathname);
   });
@@ -815,6 +832,8 @@ function bindEvents() {
   }).observe(col);
   col.addEventListener('mouseenter', glideMap);
   col.addEventListener('mouseleave', glideMap);
+  $('la-panel').addEventListener('mouseenter', () => { if (ui.view === 'list') glideMap(); });
+  $('la-panel').addEventListener('mouseleave', () => { if (ui.view === 'list') glideMap(); });
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && mapFull) setMapFull(false);
   });
@@ -843,6 +862,8 @@ function bindEvents() {
   });
 
   const hoverRow = e => {
+    const img = e.target.closest('.la-row')?.querySelector('img[data-img-hover]');
+    if (img) loadImg(img);
     const row = e.target.closest('[data-vkey]');
     if (row) MAP.highlight(row.dataset.vkey);
   };

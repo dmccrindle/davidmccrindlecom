@@ -2,6 +2,7 @@
 //   GET  /api/live-archive               public: all venues, artists and aliases
 //   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
+//        saveShow {key, patch: {fav, note}} stores favourites for the yearly Recap
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
@@ -110,6 +111,17 @@ export default async function handler(req, res) {
         const r = await resolveArtist(rec.name, rec.festival);
         Object.assign(rec, { image: r.image, imageSource: r.imageSource || '', wiki: r.wiki || '', mbid: r.mbid || rec.mbid || '', wikidata: r.wikidata || rec.wikidata || '', updatedAt: now() });
         return res.status(200).json(await putOne(K.artists, b.slug, rec));
+      }
+
+      case 'saveShow': {
+        // Favourite flag + one-line note, keyed by date|artist-slug (created on first save)
+        if (!/^\d{4}-\d{2}-\d{2}\|[a-z0-9-]+$/.test(str(b.key))) return res.status(400).json({ error: 'Bad show key' });
+        const rec = (await getOne(K.shows, b.key)) || { fav: false, note: '' };
+        if ('fav' in (b.patch || {})) rec.fav = !!b.patch.fav;
+        if ('note' in (b.patch || {})) rec.note = str(b.patch.note).slice(0, 200);
+        rec.updatedAt = now();
+        if (!rec.fav && !rec.note) { await redis(['HDEL', K.shows, b.key]); return res.status(200).json({ ...rec, key: b.key }); }
+        return res.status(200).json(await putOne(K.shows, b.key, rec));
       }
 
       case 'mergeArtist':

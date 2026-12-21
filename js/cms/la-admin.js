@@ -1,8 +1,10 @@
 // CMS: Live Archive venues + artists (Upstash via /api/live-archive).
 import { THEMES } from '../live-archive/themes.js';
+import { showKey } from '../live-archive/keys.js';
+import { parseData } from '../concert-archive/data.js';
 
 const API = '/api/live-archive';
-const S = { data: null, venueSel: null, artistSel: null, vFilter: 'review', aFilter: 'all', vq: '', aq: '' };
+const S = { shows: null, sYear: '', sFilter: 'all', sq: '', data: null, venueSel: null, artistSel: null, vFilter: 'review', aFilter: 'all', vq: '', aq: '' };
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -17,7 +19,8 @@ const CONF = {
 const css = `
 .la-ad-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:18px; }
 .la-ad-bar input[type=search], .la-ad-bar select { background:#1a1a1a; border:1px solid #333; border-radius:8px; color:#fff; font:inherit; font-size:13px; padding:8px 12px; }
-.la-ad-bar input[type=search] { flex:1; min-width:180px; }
+.la-ad-bar input[type=search] { flex:1; min-width:180px; width:auto; }
+.la-ad-bar select { width:auto; }
 .la-ad-btn { font:inherit; font-size:12px; font-weight:600; padding:8px 14px; border-radius:7px; background:#222; border:1px solid #444; color:#ddd; cursor:pointer; white-space:nowrap; }
 .la-ad-btn:hover { background:#2c2c2c; }
 .la-ad-btn.primary { background:#fff; color:#111; border-color:#fff; }
@@ -58,6 +61,16 @@ const css = `
 .la-ad-sw.on { border-color:#fff; box-shadow:0 0 0 2px #000 inset; }
 .la-ad-sw.auto { background:#222; color:#aaa; font-size:10px; width:auto; padding:0 8px; }
 @media (max-width:700px){ .la-ad-grid { grid-template-columns:1fr; } }
+.la-ad-show { display:grid; grid-template-columns:40px 70px 1fr minmax(180px, 40%); gap:12px; align-items:center; padding:8px 6px; border-bottom:1px solid #1d1d1d; }
+.la-ad-show .t { font-size:14px; font-weight:600; color:#eee; }
+.la-ad-show .s { font-size:12px; color:#777; margin-top:2px; }
+.la-ad-sdate { font-size:12px; color:#999; font-weight:600; }
+.la-ad-star { width:34px; height:34px; border-radius:50%; border:1px solid #333; background:#1a1a1a; color:#555; font-size:17px; cursor:pointer; transition:color .15s, background-color .15s, transform .2s; }
+.la-ad-star:hover { color:#ffd60a; }
+.la-ad-star.on { background:#ffd60a; border-color:#ffd60a; color:#111; transform:scale(1.08); }
+.la-ad-note { background:#161616; border:1px solid #2c2c2c; border-radius:7px; color:#fff; font:inherit; font-size:13px; padding:7px 10px; width:100%; }
+.la-ad-note:focus { outline:none; border-color:#d8ff3a; }
+@media (max-width:700px){ .la-ad-show { grid-template-columns:40px 1fr; } .la-ad-sdate { display:none; } .la-ad-note { grid-column:1 / -1; } }
 `;
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
 
@@ -451,4 +464,105 @@ function openArtist(slug) {
   }));
 }
 
-window.laAdmin = { loadVenuesTab, loadArtistsTab };
+// ── Shows: favourites + notes for the Recap ──────
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export async function loadShowsTab() {
+  const el = $('tab-la-shows');
+  el.innerHTML = '<p style="color:#777;font-size:13px">Loading shows…</p>';
+  try {
+    const [data, shows] = await Promise.all([load(), S.shows || parseData({ geocode: false })]);
+    data.shows = data.shows || {};
+    S.shows = shows;
+  } catch (e) {
+    el.innerHTML = `<p class="la-ad-msg" style="color:#f87171">Couldn't load: ${esc(e.message)}</p>`;
+    return;
+  }
+  const years = [...new Set(S.shows.map(s => s.date.slice(0, 4)))];
+  if (!S.sYear) S.sYear = years[0];
+  el.innerHTML = `
+    <p style="font-size:13px;color:#888;margin-bottom:16px">Star your favourite shows and add a one-line note. The yearly Recap uses them for “Show of the year”; notes also appear on the show page.</p>
+    <div class="la-ad-bar">
+      <input type="search" id="la-s-q" placeholder="Search artist or venue" value="${esc(S.sq)}">
+      <select id="la-s-year"><option value="">All years</option>${years.map(y => `<option${y === S.sYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
+      <select id="la-s-filter">
+        <option value="all">All shows</option><option value="fav">Favourites</option><option value="note">With a note</option>
+      </select>
+      <a class="la-ad-btn" id="la-s-recap" target="_blank" rel="noopener">Preview Recap ↗</a>
+    </div>
+    <div class="la-ad-stats" id="la-s-stats"></div>
+    <p class="la-ad-msg" id="la-s-msg"></p>
+    <div class="la-ad-list" id="la-s-list"></div>`;
+  $('la-s-filter').value = S.sFilter;
+  $('la-s-q').addEventListener('input', e => { S.sq = e.target.value; renderShows(); });
+  $('la-s-year').addEventListener('change', e => { S.sYear = e.target.value; renderShows(); });
+  $('la-s-filter').addEventListener('change', e => { S.sFilter = e.target.value; renderShows(); });
+
+  const list = $('la-s-list');
+  list.addEventListener('click', async e => {
+    const b = e.target.closest('[data-star]');
+    if (!b) return;
+    const key = b.dataset.star;
+    const on = !(S.data.shows[key]?.fav);
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on);
+    await saveShow(key, { fav: on });
+  });
+  list.addEventListener('change', e => {
+    const inp = e.target.closest('[data-note]');
+    if (inp) saveShow(inp.dataset.note, { note: inp.value });
+  });
+  list.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.matches('[data-note]')) e.target.blur();
+  });
+  renderShows();
+}
+
+async function saveShow(key, patch) {
+  try {
+    const rec = await post('saveShow', { key, patch });
+    if (rec.fav || rec.note) S.data.shows[key] = rec; else delete S.data.shows[key];
+    msg('la-s-msg', 'Saved. The live site picks it up within a couple of minutes.');
+    renderShowStats();
+  } catch (e) {
+    msg('la-s-msg', `Save failed: ${e.message}`, false);
+  }
+}
+
+function showList() {
+  const q = S.sq.trim().toLowerCase();
+  return S.shows.filter(s => {
+    const meta = S.data.shows[showKey(s)];
+    if (S.sYear && !s.date.startsWith(S.sYear)) return false;
+    if (S.sFilter === 'fav' && !meta?.fav) return false;
+    if (S.sFilter === 'note' && !meta?.note) return false;
+    return !q || `${s.artist} ${s.support} ${s.venue} ${s.city}`.toLowerCase().includes(q);
+  });
+}
+
+function renderShowStats() {
+  const inYear = S.shows.filter(s => !S.sYear || s.date.startsWith(S.sYear));
+  const favs = inYear.filter(s => S.data.shows[showKey(s)]?.fav).length;
+  $('la-s-stats').innerHTML = `<b>${inYear.length}</b> shows${S.sYear ? ` in ${S.sYear}` : ''} · <b>${favs}</b> ★ favourite${favs === 1 ? '' : 's'}`;
+  const w = $('la-s-recap');
+  w.href = `/live-archive/recap/${S.sYear || new Date().getFullYear()}`;
+  w.style.display = S.sYear ? '' : 'none';
+}
+
+function renderShows() {
+  renderShowStats();
+  const rows = showList();
+  $('la-s-list').innerHTML = rows.length ? rows.map(s => {
+    const key = showKey(s);
+    const meta = S.data.shows[key] || {};
+    const [y, m, d] = s.date.split('-');
+    return `<div class="la-ad-show">
+      <button type="button" class="la-ad-star${meta.fav ? ' on' : ''}" data-star="${esc(key)}" aria-pressed="${!!meta.fav}" aria-label="Favourite ${esc(s.artist)}">★</button>
+      <div class="la-ad-sdate">${Number(d)} ${MON[Number(m) - 1]}${S.sYear ? '' : ` ${y}`}</div>
+      <div><div class="t">${esc(s.artist)}</div><div class="s">${esc(s.venue)}${s.city ? `, ${esc(s.city)}` : ''}</div></div>
+      <input class="la-ad-note" data-note="${esc(key)}" maxlength="200" placeholder="Add a note…" value="${esc(meta.note || '')}" aria-label="Note for ${esc(s.artist)}">
+    </div>`;
+  }).join('') : '<p style="color:#777;font-size:13px;padding:14px 6px">No shows match.</p>';
+}
+
+window.laAdmin = { loadVenuesTab, loadArtistsTab, loadShowsTab };

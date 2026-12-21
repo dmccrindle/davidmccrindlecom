@@ -149,7 +149,9 @@ export async function parseData(opts = {}) {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
     const shows = [];
-    for (let i = 1; i < lines.length; i++) {
+    // The sheet may or may not have a header row: only skip line 0 if it isn't a show
+    const start = /^\d{1,2}\/\d{1,2}\/\d{4}/.test(lines[0] || '') ? 0 : 1;
+    for (let i = start; i < lines.length; i++) {
       const cols = parseCSVLine(lines[i]);
       if (cols.length < 6) continue;
 
@@ -159,7 +161,9 @@ export async function parseData(opts = {}) {
       const festival = (cols[3] || '').trim().toLowerCase() === 'yes';
       const tour = (cols[4] || '').trim();
       const venue = (cols[5] || '').trim();
-      const city = (cols[6] || '').trim();
+      // "St. Paul" and "St Paul" are the same place
+      const city = (cols[6] || '').trim().replace(/\bSt\.\s+/g, 'St ');
+      const notes = (cols[9] || '').trim();
       let country = (cols[7] || '').trim();
 
       if (country === 'UK' && UK_CITY_TO_NATION[city]) {
@@ -185,6 +189,7 @@ export async function parseData(opts = {}) {
         venue,
         city,
         country,
+        notes,
         lat: coords[0],
         lng: coords[1]
       });
