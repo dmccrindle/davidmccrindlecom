@@ -93,7 +93,7 @@ const venueImage = (d, v) => d.db.venues?.[v.key]?.image || '';
 
 // Everything a page and its card need. `path` is what follows /live-archive/.
 export function describe(d, path) {
-  const parts = String(path || '').split('/').filter(Boolean).map(decodeURIComponent);
+  const parts = String(path || '').split('/').map(x => { try { return decodeURIComponent(x).trim(); } catch { return ''; } }).filter(Boolean);
   const [sec, id] = parts;
   const total = d.shows.length;
   const first = d.shows.at(-1)?.date.slice(0, 4) || '';
