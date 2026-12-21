@@ -96,13 +96,16 @@ function renderCounts() {
   $('la-count-venues').textContent = VENUES.size;
 }
 
-// The collage follows the timeline year: that year's favourites (topped up with other
-// headliners if there are fewer than 3) and the venue visited most that year.
+// The collage follows the timeline year.
+// Most recent year: the last 3 shows and the latest show's venue.
+// Past years: that year's favourites (topped up with other headliners if there are
+// fewer than 3) and the venue visited most that year.
 function collageFor(y) {
   const today = todayIso();
+  const latest = y === timelineYears()[0];
   let shows = SHOWS.filter(s => s.date.startsWith(String(y)) && s.date <= today); // newest first
   if (!shows.length) shows = SHOWS.filter(s => s.date <= today);
-  const picks = shows.filter(s => s.fav).reverse().slice(0, 3); // favourites in date order
+  const picks = latest ? [] : shows.filter(s => s.fav).reverse().slice(0, 3); // favourites in date order
   for (const s of shows) {
     if (picks.length >= 3) break;
     if (s.festival || picks.some(p => p.artist === s.artist)) continue;
@@ -111,7 +114,12 @@ function collageFor(y) {
   const visits = new Map();
   shows.forEach(s => { if (s.venue) visits.set(s.vkey, (visits.get(s.vkey) || 0) + 1); });
   let top = null;
-  visits.forEach((n, k) => { if (!top || n > top.n) top = { k, n }; }); // ties go to the most recent
+  if (latest) {
+    const last = shows.find(s => s.venue);
+    if (last) top = { k: last.vkey, n: visits.get(last.vkey) };
+  } else {
+    visits.forEach((n, k) => { if (!top || n > top.n) top = { k, n }; }); // ties go to the most recent
+  }
   return { picks, venue: top && VENUES.get(top.k), visits: top?.n || 0 };
 }
 
