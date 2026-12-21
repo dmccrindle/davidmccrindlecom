@@ -130,6 +130,29 @@ function storyApi() {
   }
 }
 
+// Dev-only: /api/setlist, read-only (serves cached setlists; never calls setlist.fm or writes)
+function setlistApi() {
+  return {
+    name: 'setlist-api',
+    configureServer(server) {
+      server.middlewares.use('/api/setlist', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json')
+        try {
+          const key = new URL(req.originalUrl || req.url, 'http://localhost').searchParams.get('key') || ''
+          const core = await server.ssrLoadModule('/api/_lib/la-core.js')
+          const { SETLISTS } = await server.ssrLoadModule('/api/_lib/setlistfm.js')
+          const { publicRec } = await server.ssrLoadModule('/api/setlist.js')
+          const rec = core.hasStore() ? await core.getOne(SETLISTS, key) : null
+          res.end(JSON.stringify(publicRec(rec)))
+        } catch (e) {
+          res.statusCode = 500
+          res.end(JSON.stringify({ error: e.message }))
+        }
+      })
+    },
+  }
+}
+
 // Custom plugin: rewrites deep sub-routes to their page's index.html
 // so that refreshing on a History API URL (e.g. /live-archive/artists/coldplay)
 // serves the right HTML rather than a 404.
@@ -177,7 +200,7 @@ export default defineConfig(({ mode }) => {
  return {
   root: '.',
   appType: 'mpa',
-  plugins: [cmsApi(), liveArchiveApi(), storyApi(), mpaFallback()],
+  plugins: [cmsApi(), liveArchiveApi(), storyApi(), setlistApi(), mpaFallback()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,

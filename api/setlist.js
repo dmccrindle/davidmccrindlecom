@@ -8,7 +8,7 @@ import { artistRecFrom } from '../js/live-archive/model.js';
 import { SETLISTS, hasSetlistKey, lookupSetlist, isStale } from './_lib/setlistfm.js';
 
 // What the page needs (drops bookkeeping fields)
-const publicRec = r => (r ? { status: r.status, url: r.url || '', tour: r.tour || '', songs: r.songs || 0, sets: r.sets || [] } : { status: 'none' });
+export const publicRec = r => (r ? { status: r.status, url: r.url || '', tour: r.tour || '', songs: r.songs || 0, sets: r.sets || [] } : { status: 'none' });
 
 export default async function handler(req, res) {
   const key = String(req.query.key || '');

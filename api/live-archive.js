@@ -1,12 +1,16 @@
 // Live Archive venues + artists.
 //   GET  /api/live-archive               public: all venues, artists and aliases
-//   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet
+//   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet,
+//                                        then look for setlists for the last 60 days of shows
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
 //        saveShow {key, patch: {fav, note, kind}} favourites (fav = rank 1-3) for the yearly Recap; kind 'comedy' marks comedy shows
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
 } from './_lib/la-core.js';
+import { loadData } from './_lib/la-share.js';
+import { artistRecFrom } from '../js/live-archive/model.js';
+import { SETLISTS, refreshRecent } from './_lib/setlistfm.js';
 
 export const config = { maxDuration: 60 };
 
@@ -60,7 +64,23 @@ export default async function handler(req, res) {
     if (req.method === 'GET' && action === 'cron') {
       const secret = process.env.CRON_SECRET;
       if (!secret || req.headers.authorization !== `Bearer ${secret}`) return res.status(401).end();
-      return res.status(200).json(await sync({ budgetMs: 45000 }));
+      const synced = await sync({ budgetMs: 35000 });
+      // Then pick up setlists added since recent shows (they often appear a few days later)
+      let setlists = null;
+      try {
+        const d = await loadData();
+        setlists = await refreshRecent(d, {
+          getAllCached: async () => {
+            const raw = await redis(['HGETALL', SETLISTS]) || [];
+            const o = {};
+            for (let i = 0; i < raw.length; i += 2) { try { o[raw[i]] = JSON.parse(raw[i + 1]); } catch {} }
+            return o;
+          },
+          save: (key, rec) => putOne(SETLISTS, key, rec),
+          mbidFor: name => artistRecFrom(d.db, name)?.mbid,
+        });
+      } catch (e) { setlists = { error: e.message }; }
+      return res.status(200).json({ ...synced, setlists });
     }
 
     if (req.method !== 'POST') return res.status(405).end();

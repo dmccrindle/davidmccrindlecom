@@ -564,7 +564,73 @@ function viewShow(s) {
 }
 
 // ── Setlists (setlist.fm, cached by /api/setlist) ──
+// On desktop a found setlist takes over the map column (the map shrinks to a square in
+// the corner), so the whole set fits without scrolling. On phones it stays in the panel.
 const SETLISTS = new Map();
+const wideSetlist = () => matchMedia('(min-width: 821px)').matches;
+
+function songsHtml(sl) {
+  let n = 0, i = 0;
+  return sl.sets.map((set, si) => {
+    const name = set.encore ? (sl.sets.filter(x => x.encore).length > 1 ? `Encore ${set.encore}` : 'Encore') : set.name || (si ? `Set ${si + 1}` : '');
+    const songs = set.songs.map(song => {
+      const extra = [song.cover && `${esc(song.cover)} cover`, song.with && `with ${esc(song.with)}`, song.info && esc(song.info)].filter(Boolean).join(' · ');
+      return `<li class="${song.tape ? 'tape' : ''}" style="--i:${Math.min(i++, 30)}"><span class="la-song-n">${song.tape ? '' : ++n}</span><span class="la-song-t">${esc(song.name || 'Tape')}${song.tape ? ' <small>(tape)</small>' : ''}${extra ? `<small>${extra}</small>` : ''}</span></li>`;
+    }).join('');
+    return `${name ? `<li class="la-set-name" style="--i:${Math.min(i, 30)}">${esc(name)}</li>` : ''}${songs}`;
+  }).join('');
+}
+
+function showSetlistCol(s, sl) {
+  const col = $('la-slcol');
+  col.style.cssText = themeStyle(themeFor(s.artist));
+  col.innerHTML = `<div class="la-slcol-head">
+      <p class="la-slcol-k">Setlist</p>
+      <p class="la-slcol-meta"><b>${sl.songs}</b> ${sl.songs === 1 ? 'song' : 'songs'}${sl.tour && sl.tour !== s.tour ? ` · ${esc(sl.tour)}` : ''}</p>
+    </div>
+    <ol class="la-slcol-songs">${songsHtml(sl)}</ol>
+    <a class="la-setlist-src" href="${esc(sl.url)}" target="_blank" rel="noopener">Setlist from setlist.fm ↗</a>`;
+  col.hidden = false;
+  document.body.classList.add('has-setlist');
+  fitSongs(col);
+  setTimeout(() => fitSongs(col), 850); // again once the column has finished resizing
+  settleMap(() => MAP.focusMax(s.lat, s.lng));
+}
+
+// Biggest type that fits the whole set on screen: try 2 columns, then 3, stepping down.
+// (Columns fill top to bottom, so anything that doesn't fit spills sideways past the edge.)
+function fitSongs(col) {
+  const list = col.querySelector('.la-slcol-songs');
+  if (!list || !col.isConnected) return;
+  for (let fs = 24; fs >= 11; fs--) {
+    for (const cols of [2, 3]) {
+      if (cols === 2 && fs < 15) continue; // small type reads better spread over three
+      list.style.setProperty('--fs', `${fs}px`);
+      list.style.columns = String(cols);
+      if (list.scrollWidth <= list.clientWidth + 1) return;
+    }
+  }
+}
+
+function hideSetlistCol() {
+  if (!document.body.classList.contains('has-setlist')) return;
+  document.body.classList.remove('has-setlist');
+  const col = $('la-slcol');
+  setTimeout(() => { if (!document.body.classList.contains('has-setlist')) { col.hidden = true; col.innerHTML = ''; } }, 600);
+  settleMap();
+}
+
+// Leaflet needs telling while its box animates between full column and corner square
+function settleMap(done) {
+  const start = performance.now();
+  const tick = now => {
+    MAP.resize();
+    if (now - start < 750) requestAnimationFrame(tick);
+    else done?.();
+  };
+  requestAnimationFrame(tick);
+}
+
 function hydrateSetlist(root) {
   const box = root.querySelector('[data-setlist]');
   if (!box) return;
@@ -582,17 +648,9 @@ function hydrateSetlist(root) {
         <a class="la-link" href="${esc(sl.url || search)}" target="_blank" rel="noopener">${sl.url ? 'Add it' : 'Look on setlist.fm'} ↗</a></p>`;
       return;
     }
-    let n = 0, i = 0;
-    const sets = sl.sets.map((set, si) => {
-      const name = set.encore ? (sl.sets.filter(x => x.encore).length > 1 ? `Encore ${set.encore}` : 'Encore') : set.name || (si ? `Set ${si + 1}` : '');
-      const songs = set.songs.map(song => {
-        const extra = [song.cover && `${esc(song.cover)} cover`, song.with && `with ${esc(song.with)}`, song.info && esc(song.info)].filter(Boolean).join(' · ');
-        return `<li class="${song.tape ? 'tape' : ''}" style="--i:${Math.min(i++, 24)}"><span class="la-song-n">${song.tape ? '' : ++n}</span><span class="la-song-t">${esc(song.name || 'Tape')}${song.tape ? ' <small>(tape)</small>' : ''}${extra ? `<small>${extra}</small>` : ''}</span></li>`;
-      }).join('');
-      return `${name ? `<p class="la-set-name">${esc(name)}</p>` : ''}<ol class="la-songs">${songs}</ol>`;
-    }).join('');
+    if (s && wideSetlist()) { box.remove(); showSetlistCol(s, sl); return; }
     box.querySelector('.la-label').innerHTML = `Setlist <span class="la-setlist-n">${sl.songs} ${sl.songs === 1 ? 'song' : 'songs'}</span>`;
-    body.innerHTML = `${sets}<a class="la-setlist-src" href="${esc(sl.url)}" target="_blank" rel="noopener">Setlist from setlist.fm ↗</a>`;
+    body.innerHTML = `<ol class="la-songs">${songsHtml(sl)}</ol><a class="la-setlist-src" href="${esc(sl.url)}" target="_blank" rel="noopener">Setlist from setlist.fm ↗</a>`;
   });
 }
 
@@ -659,7 +717,13 @@ function setMapFull(on) {
   if (mapFull === on) return;
   mapFull = on;
   const el = $('la-map'), btn = $('la-map-full');
-  const col = document.querySelector('.la-map-col').getBoundingClientRect();
+  // Where the map sits when not fullscreen: the whole column, or (on a show with a
+  // setlist) the square in the column's corner. Open from it and close back into it.
+  const colBox = document.querySelector('.la-map-col').getBoundingClientRect();
+  const mini = document.body.classList.contains('has-setlist') && matchMedia('(min-width: 821px)').matches;
+  const col = mini
+    ? (on ? el.getBoundingClientRect() : { left: colBox.right - 40 - 210, top: colBox.top + 34, right: colBox.right - 40, bottom: colBox.top + 34 + 210, width: 210, height: 210 })
+    : colBox;
   const animate = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   const opts = { duration: on ? 650 : 520, easing: 'cubic-bezier(0.77,0,0.18,1)' };
   const pt = { x: col.left + col.width / 2, y: col.top + col.height / 2 };
@@ -681,7 +745,10 @@ function setMapFull(on) {
   } else {
     const f = el.getBoundingClientRect();
     const done = () => {
+      el.classList.add('no-move'); // drop straight into place; the clip already did the motion
       el.classList.remove('is-full');
+      void el.offsetWidth;
+      el.classList.remove('no-move');
       MAP.resizeAnchored(pt, { x: f.left, y: f.top }, { x: col.left, y: col.top });
     };
     document.body.classList.remove('la-map-is-full');
@@ -792,6 +859,7 @@ function render() {
   document.body.classList.toggle('is-show', sec === 'dates' && !!id);
   const from = ui.lastPath;
   ui.lastPath = location.pathname;
+  hideSetlistCol();
   inner.innerHTML = html;
   hydrateImages(inner);
   hydrateSetlist(inner);

@@ -98,3 +98,26 @@ export function isStale(rec, showDate, now = Date.now()) {
   const day = 864e5;
   return showAge < 60 * day ? age > day : age > 120 * day;
 }
+
+// Daily cron: look up recent shows (last `days`) that don't have a setlist yet, so new
+// setlists arrive without anyone having to open the show page. `d` is loadData()'s model.
+export async function refreshRecent(d, { days = 60, max = 40, getAllCached, save, mbidFor } = {}) {
+  if (!hasSetlistKey()) return { skipped: 'no SETLISTFM_API_KEY' };
+  const today = new Date().toISOString().slice(0, 10);
+  const from = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10);
+  const cached = await getAllCached();
+  const due = d.shows.filter(s => s.date <= today && s.date >= from && isStale(cached[s.key], s.date, Date.now() + 36e5)).slice(0, max);
+  const out = { checked: 0, found: 0 };
+  for (const s of due) {
+    try {
+      const rec = await lookupSetlist(s, mbidFor(s.artist));
+      await save(s.key, rec);
+      out.checked++;
+      if (rec.status === 'found') out.found++;
+    } catch (e) {
+      if (e.rateLimited) break;
+    }
+    await new Promise(r => setTimeout(r, 600));
+  }
+  return out;
+}
