@@ -8,10 +8,15 @@ let shell = null;
 async function getShell(req) {
   if (shell && Date.now() - shell.at < 5 * 60 * 1000) return shell.html;
   const host = req.headers['x-forwarded-host'] || req.headers.host;
-  // Forward cookies so preview deployments behind Vercel Authentication still work
-  const r = await fetch(`https://${host}/live-archive/index.html`, { headers: { cookie: req.headers.cookie || '' } });
+  // Forward auth so preview deployments behind Vercel Authentication still work
+  const headers = { cookie: req.headers.cookie || '' };
+  const bypass = req.headers['x-vercel-protection-bypass'];
+  if (bypass) headers['x-vercel-protection-bypass'] = bypass;
+  const r = await fetch(`https://${host}/live-archive/index.html`, { headers });
   if (!r.ok) throw new Error(`shell ${r.status}`);
   const html = await r.text();
+  // Only ever decorate the real app page (never a login or error page)
+  if (!html.includes('id="la-panel-inner"')) throw new Error('shell is not the app page');
   shell = { at: Date.now(), html };
   return html;
 }
