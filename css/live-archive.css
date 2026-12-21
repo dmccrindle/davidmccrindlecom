@@ -49,11 +49,10 @@ button { font: inherit; cursor: pointer; }
   position: absolute;
   display: block;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--fg);
   animation: laTileIn 0.9s var(--ease-out) backwards;
 }
 .la-tile:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.la-tile-face { position: absolute; inset: 0; display: block; overflow: hidden; background: var(--bg); color: var(--fg); }
 .la-tile-a { left: 0;     top: 0;     width: 49.7%; height: 57.6%; animation-delay: 0.1s; }
 .la-tile-b { left: 49.7%; top: 14%;   width: 37.5%; height: 43.6%; animation-delay: 0.2s; }
 .la-tile-c { left: 37%;   top: 57.6%; width: 25.4%; height: 29.5%; animation-delay: 0.3s; }

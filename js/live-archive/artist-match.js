@@ -21,6 +21,8 @@ const PERFORMER_TYPES = new Set([
   'Q216337', // boy band
 ]);
 const PERFORMER_DESC = /\b(band|musician|singer|rapper|dj|duo|trio|group|comedian|comic|songwriter|producer|composer|guitarist|drummer|bassist|pianist|vocalist|orchestra|choir|ensemble|artist|entertainer|poet|performer|act)\b/i;
+// Never a real act, whatever else the entity claims (e.g. the Joker has a MusicBrainz id and the alias "Jack White")
+const FICTIONAL_DESC = /\b(fictional|character|mascot)\b/i;
 const NOT_PERFORMER_DESC = /\b(album|song|single|film|episode|novel|television|tv series|video game|book|painting|ship|genus|species|village|town|city|river|company|disambiguation)\b/i;
 const FESTIVAL_DESC = /\b(festival|fest|event|concert series|gathering)\b/i;
 
@@ -54,6 +56,7 @@ function scoreEntity(ent, name, festival) {
   } else {
     const types = claimIds(ent, 'P31');
     const hasMb = !!ent.claims?.P434;
+    if (FICTIONAL_DESC.test(desc)) return -1;
     const descOk = PERFORMER_DESC.test(desc), descBad = NOT_PERFORMER_DESC.test(desc);
     // Groups count on type alone; people need a performer description (not every "Travis" is a musician)
     const group = types.some(t => t !== 'Q5' && PERFORMER_TYPES.has(t));

@@ -96,29 +96,95 @@ function renderCounts() {
   $('la-count-venues').textContent = VENUES.size;
 }
 
-function renderCollage() {
-  const past = SHOWS.filter(s => s.date <= todayIso());
-  const picks = [];
-  for (const s of past) {
+// The collage follows the timeline year: that year's favourites (topped up with other
+// headliners if there are fewer than 3) and the venue visited most that year.
+function collageFor(y) {
+  const today = todayIso();
+  let shows = SHOWS.filter(s => s.date.startsWith(String(y)) && s.date <= today); // newest first
+  if (!shows.length) shows = SHOWS.filter(s => s.date <= today);
+  const picks = shows.filter(s => s.fav).reverse().slice(0, 3); // favourites in date order
+  for (const s of shows) {
+    if (picks.length >= 3) break;
     if (s.festival || picks.some(p => p.artist === s.artist)) continue;
     picks.push(s);
-    if (picks.length === 3) break;
   }
-  const last = past[0];
-  const tile = (cls, name, type, ctx, href, caption, num) => {
-    const t = themeFor(name);
-    return `<a class="la-tile ${cls}" href="${href}" style="${themeStyle(t)}" aria-label="${esc(caption)}, show ${num}">
-      <span class="la-tile-name">${esc(name)}</span>
-      <img alt="" data-img-name="${esc(name)}" data-img-type="${type}" data-img-ctx="${esc(ctx)}">
-      <span class="la-tile-num" aria-hidden="true">#${num}</span>
-      <span class="la-tile-cap">${esc(caption)}</span>
-    </a>`;
-  };
-  const html = picks.map((s, i) => tile(`la-tile-${'abc'[i]}`, s.artist, 'artist', '', artistUrl(s.artist), s.artist, s.num)).join('')
-    + (last?.venue ? tile('la-tile-d', last.venue, 'venue', cityKey(last.city), venueUrl(last), last.venue, last.num) : '');
+  const visits = new Map();
+  shows.forEach(s => { if (s.venue) visits.set(s.vkey, (visits.get(s.vkey) || 0) + 1); });
+  let top = null;
+  visits.forEach((n, k) => { if (!top || n > top.n) top = { k, n }; }); // ties go to the most recent
+  return { picks, venue: top && VENUES.get(top.k), visits: top?.n || 0 };
+}
+
+const tileFace = (name, type, ctx, caption, num) => `<span class="la-tile-face" style="${themeStyle(themeFor(name))}">
+    <span class="la-tile-name">${esc(name)}</span>
+    <img alt="" data-img-name="${esc(name)}" data-img-type="${type}" data-img-ctx="${esc(ctx)}">
+    <span class="la-tile-num" aria-hidden="true">${num}</span>
+    <span class="la-tile-cap">${esc(caption)}</span>
+  </span>`;
+
+function collageTiles(y) {
+  const { picks, venue, visits } = collageFor(y);
+  const tiles = picks.map(s => ({
+    href: showUrl(s),
+    label: `${s.fav ? 'Favourite: ' : ''}${s.artist}, show ${s.num}`,
+    face: tileFace(s.artist, s.festival ? 'festival' : 'artist', '', s.artist, `${s.fav ? '★ ' : ''}#${s.num}`),
+  }));
+  if (venue) tiles.push({
+    href: `${BASE}/venues/${venue.slug}`,
+    label: `${venue.name}, ${visits} ${visits === 1 ? 'show' : 'shows'} in ${y}`,
+    face: tileFace(venue.name, 'venue', cityKey(venue.city), venue.name, `${visits}× in ${y}`),
+  });
+  return tiles;
+}
+
+// Resolves once the face's photo has loaded (or failed, or taken too long)
+function faceReady(face, ms = 500) {
+  const img = face.querySelector('img');
+  if (!img || img.classList.contains('loaded')) return Promise.resolve();
+  return new Promise(done => {
+    const t = setTimeout(done, ms);
+    const fin = () => { clearTimeout(t); done(); };
+    img.addEventListener('load', fin, { once: true });
+    img.addEventListener('error', fin, { once: true });
+  });
+}
+
+let collageSeq = 0;
+async function renderCollage(dir = 0) {
   const el = $('la-collage');
-  el.innerHTML = html;
-  hydrateImages(el);
+  const tiles = collageTiles(ui.tlYear);
+  const slots = [...el.querySelectorAll('.la-tile')];
+  if (!dir || slots.length !== tiles.length || noMotion()) {
+    el.innerHTML = tiles.map((t, i) => `<a class="la-tile la-tile-${'abcd'[i]}" href="${t.href}" aria-label="${esc(t.label)}">${t.face}</a>`).join('');
+    hydrateImages(el);
+    return;
+  }
+  // Push: each tile's new picture slides in and shoves the old one out, staggered
+  const seq = ++collageSeq;
+  const faces = slots.map((tile, i) => {
+    const stale = [...tile.querySelectorAll('.la-tile-face')];
+    stale.slice(0, -1).forEach(f => f.remove()); // drop leftovers from a quick double-click
+    tile.insertAdjacentHTML('beforeend', tiles[i].face);
+    const face = tile.lastElementChild;
+    face.style.transform = `translateX(${dir * 100}%)`;
+    hydrateImages(face);
+    return face;
+  });
+  await Promise.all(faces.map(f => faceReady(f)));
+  if (seq !== collageSeq) return;
+  slots.forEach((tile, i) => {
+    const face = faces[i];
+    const old = tile.querySelector('.la-tile-face');
+    tile.href = tiles[i].href;
+    tile.setAttribute('aria-label', tiles[i].label);
+    const o = { duration: 750, delay: i * 70, easing: EASE, fill: 'both' };
+    face.style.transform = '';
+    face.animate([{ transform: `translateX(${dir * 100}%)` }, { transform: 'none' }], o);
+    if (old && old !== face) {
+      old.animate([{ transform: 'none' }, { transform: `translateX(${-dir * 100}%)` }], o)
+        .finished.then(() => old.remove(), () => {});
+    }
+  });
 }
 
 const CHEV = d => `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -174,6 +240,7 @@ function setTimelineYear(y) {
   ui.tlYear = y;
   hideTip();
   renderTimeline(dir);
+  renderCollage(dir);
 }
 
 function bindTimelineNav() {
@@ -899,8 +966,8 @@ async function boot() {
   const shows = await parseData({ geocode: !DB.ok });
   buildIndex(shows);
   renderCounts();
-  renderCollage();
   renderTimeline();
+  renderCollage();
   renderOnThisDay();
   bindTimelineTips();
   bindTimelineNav();

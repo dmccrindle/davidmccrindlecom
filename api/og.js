@@ -19,7 +19,7 @@ async function getFonts() {
 // Fetch photos ourselves (Wikimedia wants a User-Agent) and inline them; skip anything odd.
 async function inline(url, width) {
   try {
-    const u = new URL(url);
+    const u = new URL(url, 'https://www.davidmccrindle.com'); // site-relative photos (e.g. venue shots David uploaded)
     if (u.hostname === 'commons.wikimedia.org' && u.searchParams.has('width')) u.searchParams.set('width', String(width));
     const r = await fetch(u, { headers: { 'User-Agent': 'davidmccrindle.com share cards' }, signal: AbortSignal.timeout(4000) });
     const type = (r.headers.get('content-type') || '').split(';')[0];
