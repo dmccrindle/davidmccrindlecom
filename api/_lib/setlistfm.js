@@ -1,0 +1,100 @@
+// setlist.fm lookups for Live Archive shows. Results are cached in Upstash (la:setlists,
+// showKey -> JSON record) by api/setlist.js and scripts/la-setlists.mjs.
+//
+// Record: { status: 'found' | 'empty' | 'none' | 'skip', id, url, tour, songs, sets: [{ name, encore, songs: [{ name, cover, with, info, tape }] }], checkedAt }
+//   found  a setlist with songs     empty  the show is on setlist.fm but nobody's added songs
+//   none   no match (yet)           skip   festivals and comedy, which aren't looked up
+// setlist.fm's terms ask that every setlist links back to its page, so `url` is always kept.
+
+export const SETLISTS = 'la:setlists';
+const API = 'https://api.setlist.fm/rest/1.0';
+
+export const hasSetlistKey = () => !!process.env.SETLISTFM_API_KEY;
+
+const norm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+const cityOf = c => String(c || '').replace(/,\s*[A-Z]{2}$/, '');
+
+async function get(path, params) {
+  const u = new URL(API + path);
+  Object.entries(params).forEach(([k, v]) => v && u.searchParams.set(k, v));
+  const r = await fetch(u, {
+    headers: { 'x-api-key': process.env.SETLISTFM_API_KEY, Accept: 'application/json', 'Accept-Language': 'en' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (r.status === 404) return null; // setlist.fm answers "no results" with a 404
+  if (r.status === 429) throw Object.assign(new Error('setlist.fm rate limit'), { rateLimited: true });
+  if (!r.ok) throw new Error(`setlist.fm ${r.status}`);
+  return r.json();
+}
+
+function shape(sl) {
+  const sets = (sl.sets?.set || []).map(set => ({
+    name: set.name || '',
+    encore: set.encore || 0,
+    songs: (set.song || []).filter(x => x.name || x.tape).map(x => ({
+      name: x.name || '',
+      ...(x.cover?.name ? { cover: x.cover.name } : {}),
+      ...(x.with?.name ? { with: x.with.name } : {}),
+      ...(x.info ? { info: x.info } : {}),
+      ...(x.tape ? { tape: true } : {}),
+    })),
+  })).filter(set => set.songs.length);
+  const songs = sets.reduce((n, set) => n + set.songs.filter(x => !x.tape && x.name).length, 0);
+  return {
+    status: songs ? 'found' : 'empty',
+    id: sl.id,
+    url: sl.url,
+    tour: sl.tour?.name || '',
+    venue: sl.venue?.name || '',
+    songs,
+    sets,
+  };
+}
+
+// Best of several setlists for the same artist and day: right city, then right venue, then the one with songs
+function pick(list, show) {
+  const city = norm(cityOf(show.city)), venue = norm(show.venue);
+  const score = sl => (norm(sl.venue?.city?.name) === city ? 4 : 0)
+    + (venue && norm(sl.venue?.name).includes(venue.split(' ')[0]) ? 2 : 0)
+    + (sl.sets?.set?.length ? 1 : 0);
+  return [...list].sort((a, b) => score(b) - score(a))[0];
+}
+
+// `show` is a model show (canonical artist name, ISO date); `mbid` is the artist's MusicBrainz id if known.
+export async function lookupSetlist(show, mbid) {
+  const checkedAt = new Date().toISOString();
+  if (show.festival || show.kind === 'comedy') return { status: 'skip', checkedAt };
+  const [y, m, d] = show.date.split('-');
+  const date = `${d}-${m}-${y}`;
+  let res = mbid ? await get('/search/setlists', { artistMbid: mbid, date }) : null;
+  if (!res?.setlist?.length) res = await get('/search/setlists', { artistName: show.artist, date });
+  // Name searches are fuzzy: keep only this artist's setlists
+  const want = norm(show.artist);
+  const sameArtist = sl => {
+    const got = norm(sl.artist?.name);
+    return (mbid && sl.artist?.mbid === mbid) || got === want || got.startsWith(`${want} feat`) || got.startsWith(`${want} with `);
+  };
+  const list = (res?.setlist || []).filter(sameArtist);
+  if (!list.length) return { status: 'none', checkedAt };
+  return { ...shape(pick(list, show)), checkedAt };
+}
+
+// A specific setlist, by id or setlist.fm URL (for the CMS when the automatic match is wrong)
+export async function setlistById(idOrUrl) {
+  const id = String(idOrUrl || '').match(/([0-9a-f]{6,8})(?:\.html)?\s*$/i)?.[1];
+  if (!id) throw new Error('That doesn’t look like a setlist.fm link or id');
+  const sl = await get(`/setlist/${id}`, {});
+  if (!sl) throw new Error('setlist.fm has no setlist with that id');
+  return { ...shape(sl), manual: true, checkedAt: new Date().toISOString() };
+}
+
+// Should a cached record be looked up again? Songs get added in the days after a show,
+// so recent misses are retried daily; older misses every few months.
+export function isStale(rec, showDate, now = Date.now()) {
+  if (!rec) return true;
+  if (rec.status === 'found' || rec.status === 'skip' || rec.manual) return false;
+  const age = now - new Date(rec.checkedAt || 0).getTime();
+  const showAge = now - new Date(`${showDate}T12:00:00Z`).getTime();
+  const day = 864e5;
+  return showAge < 60 * day ? age > day : age > 120 * day;
+}

@@ -248,10 +248,10 @@ function cards(st, ctx) {
     const top = st.favs.slice(0, 3);
     const cols = top.map((s, i) => {
       const d = new Date(`${s.date}T12:00:00`);
-      const rank = s.favRank < 9 ? ordinal(s.favRank) : '★';
+      const rank = s.favRank < 9 ? `<b>${ordinal(s.favRank)}</b>` : ''; // unranked favourites just get the label
       return `<a class="wr-fav" href="${ctx.showUrl(s)}" style="${style(ctx.themeFor(s.artist))};--i:${i}">
         <span class="wr-fav-photo">${photo(s.artist, s.festival ? 'festival' : 'artist')}</span>
-        <span class="wr-fav-rank"><b>${rank}</b><small>Favourite</small></span>
+        <span class="wr-fav-rank${rank ? '' : ' plain'}">${rank}<small>Favourite</small></span>
         <span class="wr-fav-text">
           <b class="wr-fav-name">${esc(s.artist)}</b>
           <small>${d.getDate()} ${MONTH[d.getMonth()]} · ${esc(s.venue)}</small>
@@ -338,7 +338,7 @@ export function openRecap(year, ctx) {
     <div class="wr-bars">${list.map(() => '<span><i></i></span>').join('')}</div>
     <div class="wr-top">
       <span class="wr-brand">${year} Recap</span>
-      <button type="button" class="wr-icon wr-save" data-wr="save" aria-label="Save this card as an Instagram story image" title="Save for Instagram"><svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg></button>
+      <button type="button" class="wr-icon wr-save" data-wr="save" aria-label="Save this card as an image for Instagram" title="Save for Instagram"><svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg></button>
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="r" d="M5 3l8 5-8 5z"/></svg></button>
       <button type="button" class="wr-icon" data-wr="close" aria-label="Close recap"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
     </div>
@@ -576,7 +576,7 @@ async function share(btn) {
   } catch {}
 }
 
-// Save the current card as a 1080×1920 story image (drawn by /api/story).
+// Save the current card as a 1080×1350 Instagram post image (drawn by /api/story).
 // Phones get the share sheet (Save Image / Instagram); desktops get a download.
 // Safari only allows the share sheet straight after a tap, so if fetching the image took
 // too long, the button says the image is ready and the next tap opens the sheet at once.

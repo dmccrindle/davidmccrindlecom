@@ -555,8 +555,45 @@ function viewShow(s) {
           <span class="la-venue-text">${ordinal(s.venueNth)} time at<br><span class="la-link">${esc(v?.name || s.venue)}</span><small>${esc(v?.address || s.city)}</small></span>
         </a>` : ''}
       </div>
+      ${s.kind === 'band' && s.date <= todayIso() ? `<section class="la-setlist" data-setlist="${esc(s.key)}" aria-label="Setlist" aria-busy="true">
+        <p class="la-label">Setlist</p>
+        <div class="la-setlist-body"><span class="la-setlist-wait"></span></div>
+      </section>` : ''}
     </div>
   </article>`;
+}
+
+// ── Setlists (setlist.fm, cached by /api/setlist) ──
+const SETLISTS = new Map();
+function hydrateSetlist(root) {
+  const box = root.querySelector('[data-setlist]');
+  if (!box) return;
+  const key = box.dataset.setlist;
+  if (!SETLISTS.has(key)) SETLISTS.set(key, fetch(`/api/setlist?key=${encodeURIComponent(key)}`).then(r => (r.ok ? r.json() : null)).catch(() => null));
+  SETLISTS.get(key).then(sl => {
+    if (!box.isConnected) return;
+    box.removeAttribute('aria-busy');
+    const body = box.querySelector('.la-setlist-body');
+    if (!sl || sl.status === 'skip') { box.remove(); return; }
+    const s = SHOWS.find(x => x.key === key);
+    const search = s ? `https://www.setlist.fm/search?query=${encodeURIComponent(`${s.artist} ${s.venue || ''}`.trim())}` : 'https://www.setlist.fm';
+    if (sl.status !== 'found') {
+      body.innerHTML = `<p class="la-setlist-none">${sl.status === 'empty' ? 'The show’s on setlist.fm, but nobody’s added the songs yet.' : 'No setlist on setlist.fm yet.'}
+        <a class="la-link" href="${esc(sl.url || search)}" target="_blank" rel="noopener">${sl.url ? 'Add it' : 'Look on setlist.fm'} ↗</a></p>`;
+      return;
+    }
+    let n = 0, i = 0;
+    const sets = sl.sets.map((set, si) => {
+      const name = set.encore ? (sl.sets.filter(x => x.encore).length > 1 ? `Encore ${set.encore}` : 'Encore') : set.name || (si ? `Set ${si + 1}` : '');
+      const songs = set.songs.map(song => {
+        const extra = [song.cover && `${esc(song.cover)} cover`, song.with && `with ${esc(song.with)}`, song.info && esc(song.info)].filter(Boolean).join(' · ');
+        return `<li class="${song.tape ? 'tape' : ''}" style="--i:${Math.min(i++, 24)}"><span class="la-song-n">${song.tape ? '' : ++n}</span><span class="la-song-t">${esc(song.name || 'Tape')}${song.tape ? ' <small>(tape)</small>' : ''}${extra ? `<small>${extra}</small>` : ''}</span></li>`;
+      }).join('');
+      return `${name ? `<p class="la-set-name">${esc(name)}</p>` : ''}<ol class="la-songs">${songs}</ol>`;
+    }).join('');
+    box.querySelector('.la-label').innerHTML = `Setlist <span class="la-setlist-n">${sl.songs} ${sl.songs === 1 ? 'song' : 'songs'}</span>`;
+    body.innerHTML = `${sets}<a class="la-setlist-src" href="${esc(sl.url)}" target="_blank" rel="noopener">Setlist from setlist.fm ↗</a>`;
+  });
 }
 
 function detailRows(shows, primary) {
@@ -757,6 +794,7 @@ function render() {
   ui.lastPath = location.pathname;
   inner.innerHTML = html;
   hydrateImages(inner);
+  hydrateSetlist(inner);
   const prev = from && from.startsWith(BASE) ? from.slice(BASE.length).split('/').filter(Boolean) : [];
   if (view === 'list' && prev[0] === sec && prev[1]) collapseTo(from);
   document.title = `${title} | Live Archive | David McCrindle`;
