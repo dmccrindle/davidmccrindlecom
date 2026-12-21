@@ -4,7 +4,7 @@ import { parseData, applyGeocodedCoords, esc } from '../concert-archive/data.js'
 import { setOnBatchComplete } from '../concert-archive/venue-geocode.js';
 import { themeFor, themeStyle, setThemeDb } from './themes.js';
 import { hydrateImages, setImageDb, getImage, loadImg } from './images.js';
-import { buildModel } from './model.js';
+import { buildModel, byFavRank } from './model.js';
 import { openRecap, closeRecap } from './recap.js';
 import * as MAP from './map.js';
 
@@ -62,6 +62,9 @@ function cityKey(city) {
   return slugify(String(city || '').replace(/,?\s*[A-Z]{2}$/, ''));
 }
 
+// "1st" for a ranked favourite, "Fav" for an older unranked one
+const favLabel = s => (s.favRank < 9 ? ordinal(s.favRank) : 'Fav');
+
 function ordinal(n) {
   const s = ['th', 'st', 'nd', 'rd'];
   const v = n % 100;
@@ -98,14 +101,14 @@ function renderCounts() {
 
 // The collage follows the timeline year.
 // Most recent year: the last 3 shows and the latest show's venue.
-// Past years: that year's favourites (topped up with other headliners if there are
+// Past years: that year's favourites in ranked order (topped up with other headliners if there are
 // fewer than 3) and the venue visited most that year.
 function collageFor(y) {
   const today = todayIso();
   const latest = y === timelineYears()[0];
   let shows = SHOWS.filter(s => s.date.startsWith(String(y)) && s.date <= today); // newest first
   if (!shows.length) shows = SHOWS.filter(s => s.date <= today);
-  const picks = latest ? [] : shows.filter(s => s.fav).reverse().slice(0, 3); // favourites in date order
+  const picks = latest ? [] : shows.filter(s => s.fav).sort(byFavRank).slice(0, 3); // 1st, 2nd, 3rd
   for (const s of shows) {
     if (picks.length >= 3) break;
     if (s.festival || picks.some(p => p.artist === s.artist)) continue;
@@ -134,8 +137,8 @@ function collageTiles(y) {
   const { picks, venue, visits } = collageFor(y);
   const tiles = picks.map(s => ({
     href: showUrl(s),
-    label: `${s.fav ? 'Favourite: ' : ''}${s.artist}, show ${s.num}`,
-    face: tileFace(s.artist, s.festival ? 'festival' : 'artist', '', s.artist, `${s.fav ? '★ ' : ''}#${s.num}`),
+    label: `${s.fav ? `${favLabel(s)} favourite: ` : ''}${s.artist}, show ${s.num}`,
+    face: tileFace(s.artist, s.festival ? 'festival' : 'artist', '', s.artist, s.fav ? `★ ${favLabel(s)} · #${s.num}` : `#${s.num}`),
   }));
   if (venue) tiles.push({
     href: `${BASE}/venues/${venue.slug}`,
@@ -531,7 +534,7 @@ function viewShow(s) {
   const extra = `<div class="la-hero-date"><small>${p.day}</small><b>${p.d}</b><small>${p.mon} ${p.y}</small></div>
     <div class="la-hero-num" aria-label="Show number ${s.num}">#${s.num}</div>`;
   const tour = (s.kind === 'comedy' ? '<p class="la-kind">Comedy</p>' : '') + (s.tour ? `<p class="la-tour">${esc(s.tour)}</p>` : '');
-  const note = s.fav || s.note ? `<div class="la-fav">${s.fav ? '<span class="la-fav-star">★ Favourite</span>' : ''}${s.note ? `<p class="la-fav-note">“${esc(s.note)}”</p>` : ''}</div>` : '';
+  const note = s.fav || s.note ? `<div class="la-fav">${s.fav ? `<span class="la-fav-star">★ ${s.favRank < 9 ? `${favLabel(s)} favourite of ${s.date.slice(0, 4)}` : 'Favourite'}</span>` : ''}${s.note ? `<p class="la-fav-note">“${esc(s.note)}”</p>` : ''}</div>` : '';
   const total = ARTISTS.get(s.artist)?.shows.length || 0;
   const seen = !s.festival && total ? `<a class="la-count la-count-link" href="${artistUrl(s.artist)}">
       ${total === 1 ? 'First and only time' : `${ordinal(s.artistNth)} time`}
@@ -757,6 +760,7 @@ function render() {
   const prev = from && from.startsWith(BASE) ? from.slice(BASE.length).split('/').filter(Boolean) : [];
   if (view === 'list' && prev[0] === sec && prev[1]) collapseTo(from);
   document.title = `${title} | Live Archive | David McCrindle`;
+  ui.mapFn = mapFn;
   afterLayout(setLayout(view), mapFn);
 }
 
@@ -899,6 +903,8 @@ function bindEvents() {
   window.addEventListener('popstate', () => { setMapFull(false); render(); });
 
   $('la-map-full').addEventListener('click', () => setMapFull(!mapFull));
+  // Back to this page's starting view (the US, an artist's shows, a venue...)
+  $('la-map-reset').addEventListener('click', () => ui.mapFn?.());
   const col = document.querySelector('.la-map-col');
   let otdW = 0;
   new ResizeObserver(([e]) => {
@@ -983,6 +989,7 @@ async function boot() {
   document.body.classList.add('la-no-anim');
   render();
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('la-no-anim')));
+  intro();
 
   setOnBatchComplete(() => {
     if (!applyGeocodedCoords()) return;
@@ -995,4 +1002,13 @@ async function boot() {
   });
 }
 
-boot();
+// Data's in: swap the loading hold for the build-in sequence
+function intro() {
+  const b = document.body;
+  if (!b.classList.contains('la-boot')) return;
+  b.classList.remove('la-boot');
+  b.classList.add('la-intro');
+  setTimeout(() => b.classList.remove('la-intro'), 2000);
+}
+
+boot().catch(e => { console.error(e); intro(); });

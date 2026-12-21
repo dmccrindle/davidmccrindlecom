@@ -2,6 +2,7 @@
 // main.js owns the data and routing; this module only computes stats and drives the cards.
 
 import { THEMES } from './themes.js';
+import { byFavRank } from './model.js';
 
 const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -67,9 +68,8 @@ export function yearStats(year, ctx) {
     })
     .sort((a, b) => b.upTo - a.upTo || ctx.hasImage(b.name) - ctx.hasImage(a.name) || b.thisYear - a.thisYear); // biggest milestone first; ties go to someone with a photo
 
-  const favs = shows.filter(s => s.fav);
-  // Hero: a favourite with a note says the most; otherwise the first favourite of the year
-  const hero = favs.find(s => s.note) || favs[0] || null;
+  const favs = shows.filter(s => s.fav).sort(byFavRank); // 1st, 2nd, 3rd
+  const hero = favs[0] || null;
 
   const perYear = tally(ctx.shows, s => s.date.slice(0, 4));
   const rank = perYear.findIndex(([k]) => k === y) + 1;
@@ -118,6 +118,7 @@ function cards(st, ctx) {
   const withPhotos = st.faces.filter(nm => ctx.hasImage(nm));
   const mosaic = withPhotos.slice(0, 12).map((nm, i) => `<span class="wr-mo" style="${style(ctx.themeFor(nm))};--i:${i}">${photo(nm, 'artist')}</span>`).join('');
   out.push({
+    id: 'intro',
     theme: theme('lime'),
     html: `<div class="wr-pad wr-intro">
       ${a(0, `<p class="wr-kicker">Live Archive</p>`)}
@@ -136,6 +137,7 @@ function cards(st, ctx) {
       <span>${MON[i]}</span>
     </div>`).join('');
   out.push({
+    id: 'months',
     theme: theme('electric'),
     html: `<div class="wr-pad">
       ${a(0, `<p class="wr-kicker">David's year in months</p>`)}
@@ -155,6 +157,7 @@ function cards(st, ctx) {
     const since = tv.v.shows.at(-1).date.slice(0, 4);
     const others = st.venues.slice(1, 3).map(x => `<li><a href="${ctx.venueUrl(x.v)}">${esc(x.v.name)}</a><span>${x.n}</span></li>`).join('');
     out.push({
+      id: 'venue',
       theme: t,
       html: `<div class="wr-photo">${photo(tv.v.name, 'venue', ctx.cityKey(tv.v.city))}</div>
       <div class="wr-pad wr-bottom">
@@ -172,6 +175,7 @@ function cards(st, ctx) {
   if (located.length) {
     const [topCity, topCityN] = st.cities[0] || ['', 0];
     out.push({
+      id: 'map',
       theme: theme('plum'),
       map: located,
       home: st.home,
@@ -194,6 +198,7 @@ function cards(st, ctx) {
     const rows = [0, 1, 2].map(r => names.filter((_, i) => i % 3 === r)).filter(r => r.length);
     const faces = st.fresh.filter(nm => ctx.hasImage(nm)).concat(st.fresh.filter(nm => !ctx.hasImage(nm))).slice(0, 8).map((nm, i) => `<span class="wr-face" style="${style(ctx.themeFor(nm))};--i:${i + 3}">${photo(nm, 'artist')}</span>`).join('');
     out.push({
+      id: 'fresh',
       theme: theme('pink'),
       html: `<div class="wr-pad">
         ${a(0, `<p class="wr-kicker">First-timers</p>`)}
@@ -210,6 +215,7 @@ function cards(st, ctx) {
     const top = st.friends[0];
     const rest = st.friends.slice(1, 4).map(f => `<li><a href="${ctx.artistUrl(f.name)}">${esc(f.name)}</a><span>${ordinal(f.upTo)} time</span></li>`).join('');
     out.push({
+      id: 'friends',
       theme: ctx.themeFor(top.name),
       html: `<div class="wr-photo">${photo(top.name, 'artist')}</div>
       <div class="wr-pad wr-bottom">
@@ -226,6 +232,7 @@ function cards(st, ctx) {
   const dmax = Math.max(...st.days, 1);
   const order = [1, 2, 3, 4, 5, 6, 0];
   out.push({
+    id: 'night',
     theme: theme('orange'),
     html: `<div class="wr-pad">
       ${a(0, `<p class="wr-kicker">Gig night</p>`)}
@@ -236,22 +243,27 @@ function cards(st, ctx) {
     </div>`,
   });
 
-  // 8. Show of the year (favourites from the CMS)
-  if (st.hero) {
-    const h = st.hero;
-    const d = new Date(`${h.date}T12:00:00`);
-    const also = st.favs.filter(s => s !== h).slice(0, 3).map((s, i) => `<a class="wr-also" href="${ctx.showUrl(s)}" style="${style(ctx.themeFor(s.artist))};--i:${i + 5}">
-        <b>${esc(s.artist)}</b><small>${Number(s.date.slice(8, 10))} ${MON[Number(s.date.slice(5, 7)) - 1]}</small></a>`).join('');
+  // 8. Favourite shows: 1st, 2nd and 3rd from the CMS, one full-height column each
+  if (st.favs.length) {
+    const top = st.favs.slice(0, 3);
+    const cols = top.map((s, i) => {
+      const d = new Date(`${s.date}T12:00:00`);
+      const rank = s.favRank < 9 ? ordinal(s.favRank) : '★';
+      return `<a class="wr-fav" href="${ctx.showUrl(s)}" style="${style(ctx.themeFor(s.artist))};--i:${i}">
+        <span class="wr-fav-photo">${photo(s.artist, s.festival ? 'festival' : 'artist')}</span>
+        <span class="wr-fav-rank"><b>${rank}</b><small>Favourite</small></span>
+        <span class="wr-fav-text">
+          <b class="wr-fav-name">${esc(s.artist)}</b>
+          <small>${d.getDate()} ${MONTH[d.getMonth()]} · ${esc(s.venue)}</small>
+          ${s.note ? `<q>${esc(s.note)}</q>` : ''}
+        </span>
+      </a>`;
+    }).join('');
     out.push({
-      theme: ctx.themeFor(h.artist),
-      html: `<div class="wr-photo">${photo(h.artist, h.festival ? 'festival' : 'artist')}</div>
-      <div class="wr-pad wr-bottom">
-        ${a(0, `<p class="wr-kicker">★ Show of the year</p>`)}
-        ${a(1, `<h3 class="wr-title"><a href="${ctx.showUrl(h)}">${esc(h.artist)}</a></h3>`)}
-        ${a(2, `<p class="wr-sub">${d.getDate()} ${MONTH[d.getMonth()]} · ${esc(h.venue)}</p>`)}
-        ${h.note ? a(3, `<blockquote class="wr-note">“${esc(h.note)}”</blockquote>`) : ''}
-        ${also ? `${a(4, `<p class="wr-kicker wr-also-k">Also loved</p>`)}<div class="wr-alsos">${also}</div>` : ''}
-      </div>`,
+      id: 'favs',
+      theme: ctx.themeFor(top[0].artist),
+      html: `<p class="wr-kicker sr-only">David's favourite shows of ${y}</p>
+      <div class="wr-favs n${top.length}">${cols}</div>`,
     });
   }
 
@@ -262,6 +274,7 @@ function cards(st, ctx) {
     const line = st.rank === 1 ? "David's biggest year ever" : `David's ${ordinal(st.rank)} biggest year of ${st.perYear.length}`;
     const diff = n - st.prev;
     out.push({
+      id: 'years',
       theme: theme('sky'),
       html: `<div class="wr-pad">
         ${a(0, `<p class="wr-kicker">${y} vs every year</p>`)}
@@ -275,6 +288,7 @@ function cards(st, ctx) {
   // 10. Closer: every face from the year
   const tiles = st.faces.slice(0, 40).map((nm, i) => `<span class="wr-tile" style="${style(ctx.themeFor(nm))};--i:${i}">${photo(nm, 'artist')}<em>${esc(nm)}</em></span>`).join('');
   out.push({
+    id: 'end',
     theme: { bg: '#000', fg: '#fff', photo: 1 },
     last: true,
     html: `<div class="wr-collage" aria-hidden="true">${tiles}</div>
@@ -283,6 +297,7 @@ function cards(st, ctx) {
       ${a(1, `<p class="wr-head">See you in ${y + 1}.</p>`)}
       ${a(2, `<div class="wr-btns">
         <button type="button" class="wr-btn" data-wr="share">Share</button>
+        <button type="button" class="wr-btn" data-wr="save">Save for Instagram</button>
         <a class="wr-btn" href="${ctx.datesUrl}" data-wr-year="${y}">See all ${n} shows</a>
         <button type="button" class="wr-btn ghost" data-wr="replay">Replay</button>
       </div>`)}
@@ -323,6 +338,7 @@ export function openRecap(year, ctx) {
     <div class="wr-bars">${list.map(() => '<span><i></i></span>').join('')}</div>
     <div class="wr-top">
       <span class="wr-brand">${year} Recap</span>
+      <button type="button" class="wr-icon wr-save" data-wr="save" aria-label="Save this card as an Instagram story image" title="Save for Instagram"><svg viewBox="0 0 16 16"><path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M3 13h10"/></svg></button>
       <button type="button" class="wr-icon" data-wr="pause" aria-label="Pause"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="r" d="M5 3l8 5-8 5z"/></svg></button>
       <button type="button" class="wr-icon" data-wr="close" aria-label="Close recap"><svg viewBox="0 0 16 16"><path d="M3 3l10 10M13 3 3 13"/></svg></button>
     </div>
@@ -331,8 +347,11 @@ export function openRecap(year, ctx) {
     <button type="button" class="wr-nav next" data-wr="next" aria-label="Next"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5"/></svg></button>
     <p class="wr-live sr-only" aria-live="polite"></p>`;
 
-  P = { year, ctx, st, list, el, i: -1, paused: false, held: false, map: null, timers: [] };
+  P = { year, ctx, st, list, el, i: -1, paused: false, held: false, map: null, timers: [], stories: new Map() };
+  clearTimeout(closeRecap.t);
+  document.body.classList.remove('la-wr-leaving');
   document.body.classList.add('la-wr-open');
+  el.classList.remove('closing');
   el.classList.add('show');
   hydrate(el, ctx);
   bind(el);
@@ -348,17 +367,24 @@ export function closeRecap(instant = false) {
   document.removeEventListener('keydown', P.onKey);
   document.removeEventListener('visibilitychange', P.onVis);
   P = null;
-  document.body.classList.remove('la-wr-open');
-  if (instant || reduced()) { el.classList.remove('show'); el.innerHTML = ''; return; }
+  const body = document.body;
+  if (instant || reduced()) { body.classList.remove('la-wr-open'); el.classList.remove('show'); el.innerHTML = ''; return; }
+  // The page settles back in (a beat behind) as the recap drops away
+  body.classList.add('la-wr-leaving');
+  body.classList.remove('la-wr-open');
   el.classList.add('closing');
-  setTimeout(() => { if (!P) { el.classList.remove('show', 'closing'); el.innerHTML = ''; } }, 450);
+  clearTimeout(closeRecap.t);
+  closeRecap.t = setTimeout(() => {
+    body.classList.remove('la-wr-leaving');
+    if (!P) { el.classList.remove('show', 'closing'); el.innerHTML = ''; }
+  }, 1300);
 }
 
 function hydrate(el, ctx) {
   el.querySelectorAll('img[data-wr-img]').forEach(img => {
     ctx.getImage(img.dataset.wrImg, img.dataset.wrType, img.dataset.wrCtx).then(url => {
       if (!url) {
-        img.closest('.wr-face, .wr-tile')?.classList.add('noimg');
+        img.closest('.wr-face, .wr-tile, .wr-fav')?.classList.add('noimg');
         if (img.closest('.wr-photo')) img.closest('.wr-card').classList.add('nophoto'); // let the text take the full card
         return;
       }
@@ -380,6 +406,7 @@ function bind(el) {
       else if (act === 'pause') setPaused(!P.paused);
       else if (act === 'replay') go(0);
       else if (act === 'share') share(b);
+      else if (act === 'save') saveStory(b);
       return;
     }
     if (e.target.closest('a, button')) return;
@@ -547,4 +574,60 @@ async function share(btn) {
     btn.textContent = 'Link copied';
     setTimeout(() => { btn.textContent = 'Share'; }, 2000);
   } catch {}
+}
+
+// Save the current card as a 1080×1920 story image (drawn by /api/story).
+// Phones get the share sheet (Save Image / Instagram); desktops get a download.
+// Safari only allows the share sheet straight after a tap, so if fetching the image took
+// too long, the button says the image is ready and the next tap opens the sheet at once.
+async function saveStory(btn) {
+  if (!P || btn.classList.contains('busy')) return;
+  const { year, list, i, el } = P;
+  const id = list[i].id;
+  const name = `live-archive-${year}-${id}.png`;
+  const live = el.querySelector('.wr-live');
+  const label = btn.classList.contains('wr-btn') ? btn.textContent : '';
+  setPaused(true);
+  let blob = P.stories.get(id);
+  if (!blob) {
+    btn.classList.add('busy');
+    if (label) btn.textContent = 'Making image…';
+    try {
+      const r = await fetch(`/api/story?y=${year}&c=${id}`);
+      if (!r.ok) throw new Error(r.status);
+      blob = await r.blob();
+      if (P) P.stories.set(id, blob);
+    } catch {
+      btn.classList.remove('busy');
+      if (label) btn.textContent = 'Couldn’t make the image';
+      live.textContent = 'Sorry, the image couldn’t be made.';
+      setTimeout(() => { if (label) btn.textContent = label; }, 2500);
+      return;
+    }
+    btn.classList.remove('busy');
+    if (label) btn.textContent = label;
+  }
+  const file = new File([blob], name, { type: 'image/png' });
+  const phone = matchMedia('(pointer: coarse)').matches;
+  if (phone && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      btn.classList.remove('ready');
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        btn.classList.add('ready');
+        if (label) btn.textContent = 'Image ready: tap to save';
+        live.textContent = 'Image ready. Tap save again.';
+      }
+    }
+    return;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  live.textContent = 'Image saved.';
 }

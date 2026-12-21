@@ -10,6 +10,9 @@ export function artistRecFrom(db, name) {
 }
 
 // `shows` is newest first (as parseData returns it); records are annotated in place.
+// Favourites in the order David ranked them (ties by date)
+export const byFavRank = (a, b) => a.favRank - b.favRank || a.date.localeCompare(b.date);
+
 export function buildModel(shows, db) {
   const byNum = new Map();
   const artists = new Map();
@@ -35,6 +38,8 @@ export function buildModel(shows, db) {
     s.key = showKey(s);
     const meta = db.shows?.[s.key];
     s.fav = !!meta?.fav;
+    // 1st / 2nd / 3rd favourite of the year; older unranked favourites sort after them
+    s.favRank = s.fav ? ([1, 2, 3].includes(meta.fav) ? meta.fav : 9) : 0;
     s.note = meta?.note || s.notes || '';
     // Festival comes from the sheet; comedy is set in the CMS and stored with the show record
     s.kind = s.festival ? 'festival' : meta?.kind === 'comedy' ? 'comedy' : 'band';

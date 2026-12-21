@@ -61,16 +61,18 @@ const css = `
 .la-ad-sw.on { border-color:#fff; box-shadow:0 0 0 2px #000 inset; }
 .la-ad-sw.auto { background:#222; color:#aaa; font-size:10px; width:auto; padding:0 8px; }
 @media (max-width:700px){ .la-ad-grid { grid-template-columns:1fr; } }
-.la-ad-show { display:grid; grid-template-columns:40px 70px 1fr minmax(180px, 40%); gap:12px; align-items:center; padding:8px 6px; border-bottom:1px solid #1d1d1d; }
+.la-ad-show { display:grid; grid-template-columns:118px 70px 1fr minmax(180px, 40%); gap:12px; align-items:center; padding:8px 6px; border-bottom:1px solid #1d1d1d; }
 .la-ad-show .t { font-size:14px; font-weight:600; color:#eee; }
 .la-ad-show .s { font-size:12px; color:#777; margin-top:2px; }
 .la-ad-sdate { font-size:12px; color:#999; font-weight:600; }
-.la-ad-star { width:34px; height:34px; border-radius:50%; border:1px solid #333; background:#1a1a1a; color:#555; font-size:17px; cursor:pointer; transition:color .15s, background-color .15s, transform .2s; }
-.la-ad-star:hover { color:#ffd60a; }
-.la-ad-star.on { background:#ffd60a; border-color:#ffd60a; color:#111; transform:scale(1.08); }
+.la-ad-rank { display:flex; gap:3px; }
+.la-ad-rank button { width:36px; height:32px; border:1px solid #333; background:#1a1a1a; color:#777; font-size:12px; font-weight:700; cursor:pointer; transition:color .15s, background-color .15s, border-color .15s; }
+.la-ad-rank button:hover { color:#ffd60a; border-color:#ffd60a; }
+.la-ad-rank button.on { background:#ffd60a; border-color:#ffd60a; color:#111; }
+.la-ad-rank.legacy button { border-color:#6b5a10; }
 .la-ad-note { background:#161616; border:1px solid #2c2c2c; border-radius:7px; color:#fff; font:inherit; font-size:13px; padding:7px 10px; width:100%; }
 .la-ad-note:focus { outline:none; border-color:#d8ff3a; }
-@media (max-width:700px){ .la-ad-show { grid-template-columns:40px 1fr; } .la-ad-sdate { display:none; } .la-ad-note { grid-column:1 / -1; } }
+@media (max-width:700px){ .la-ad-show { grid-template-columns:118px 1fr; } .la-ad-sdate { display:none; } .la-ad-note { grid-column:1 / -1; } }
 `;
 document.head.appendChild(Object.assign(document.createElement('style'), { textContent: css }));
 
@@ -481,7 +483,7 @@ export async function loadShowsTab() {
   const years = [...new Set(S.shows.map(s => s.date.slice(0, 4)))];
   if (!S.sYear) S.sYear = years[0];
   el.innerHTML = `
-    <p style="font-size:13px;color:#888;margin-bottom:16px">Star your favourite shows and add a one-line note. The yearly Recap uses them for “Show of the year”; notes also appear on the show page.</p>
+    <p style="font-size:13px;color:#888;margin-bottom:16px">Pick your 1st, 2nd and 3rd favourite shows of each year and add a one-line note. They lead the home collage for past years and the Recap’s favourites card; notes also appear on the show page.</p>
     <div class="la-ad-bar">
       <input type="search" id="la-s-q" placeholder="Search artist or venue" value="${esc(S.sq)}">
       <select id="la-s-year"><option value="">All years</option>${years.map(y => `<option${y === S.sYear ? ' selected' : ''}>${y}</option>`).join('')}</select>
@@ -499,14 +501,20 @@ export async function loadShowsTab() {
   $('la-s-filter').addEventListener('change', e => { S.sFilter = e.target.value; renderShows(); });
 
   const list = $('la-s-list');
+  // 1st / 2nd / 3rd favourite of the year. Clicking the current rank clears it; giving a
+  // rank to a show takes it away from whichever show in that year had it before.
   list.addEventListener('click', async e => {
-    const b = e.target.closest('[data-star]');
+    const b = e.target.closest('[data-rank]');
     if (!b) return;
-    const key = b.dataset.star;
-    const on = !(S.data.shows[key]?.fav);
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on);
-    await saveShow(key, { fav: on });
+    const key = b.closest('[data-key]').dataset.key;
+    const rank = Number(b.dataset.rank);
+    const cur = S.data.shows[key]?.fav;
+    if (cur === rank) { await saveShow(key, { fav: false }); renderShows(); return; }
+    const year = key.slice(0, 4);
+    const holder = Object.keys(S.data.shows).find(k => k !== key && k.startsWith(year) && S.data.shows[k].fav === rank);
+    if (holder) await saveShow(holder, { fav: false });
+    await saveShow(key, { fav: rank });
+    renderShows();
   });
   list.addEventListener('change', e => {
     const inp = e.target.closest('[data-note]');
@@ -521,7 +529,7 @@ export async function loadShowsTab() {
 async function saveShow(key, patch) {
   try {
     const rec = await post('saveShow', { key, patch });
-    if (rec.fav || rec.note) S.data.shows[key] = rec; else delete S.data.shows[key];
+    if (rec.fav || rec.note || rec.kind) S.data.shows[key] = rec; else delete S.data.shows[key];
     msg('la-s-msg', 'Saved. The live site picks it up within a couple of minutes.');
     renderShowStats();
   } catch (e) {
@@ -543,7 +551,7 @@ function showList() {
 function renderShowStats() {
   const inYear = S.shows.filter(s => !S.sYear || s.date.startsWith(S.sYear));
   const favs = inYear.filter(s => S.data.shows[showKey(s)]?.fav).length;
-  $('la-s-stats').innerHTML = `<b>${inYear.length}</b> shows${S.sYear ? ` in ${S.sYear}` : ''} · <b>${favs}</b> ★ favourite${favs === 1 ? '' : 's'}`;
+  $('la-s-stats').innerHTML = `<b>${inYear.length}</b> shows${S.sYear ? ` in ${S.sYear}` : ''} · <b>${favs}</b> ranked favourite${favs === 1 ? '' : 's'}`;
   const w = $('la-s-recap');
   w.href = `/live-archive/recap/${S.sYear || new Date().getFullYear()}`;
   w.style.display = S.sYear ? '' : 'none';
@@ -557,7 +565,9 @@ function renderShows() {
     const meta = S.data.shows[key] || {};
     const [y, m, d] = s.date.split('-');
     return `<div class="la-ad-show">
-      <button type="button" class="la-ad-star${meta.fav ? ' on' : ''}" data-star="${esc(key)}" aria-pressed="${!!meta.fav}" aria-label="Favourite ${esc(s.artist)}">★</button>
+      <div class="la-ad-rank${meta.fav === true ? ' legacy' : ''}" data-key="${esc(key)}" role="group" aria-label="Favourite rank for ${esc(s.artist)}"${meta.fav === true ? ' title="Favourite without a rank: pick 1st, 2nd or 3rd"' : ''}>
+        ${[1, 2, 3].map(r => `<button type="button" data-rank="${r}" class="${meta.fav === r ? 'on' : ''}" aria-pressed="${meta.fav === r}">${['1st', '2nd', '3rd'][r - 1]}</button>`).join('')}
+      </div>
       <div class="la-ad-sdate">${Number(d)} ${MON[Number(m) - 1]}${S.sYear ? '' : ` ${y}`}</div>
       <div><div class="t">${esc(s.artist)}</div><div class="s">${esc(s.venue)}${s.city ? `, ${esc(s.city)}` : ''}</div></div>
       <input class="la-ad-note" data-note="${esc(key)}" maxlength="200" placeholder="Add a note…" value="${esc(meta.note || '')}" aria-label="Note for ${esc(s.artist)}">

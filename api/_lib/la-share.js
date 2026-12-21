@@ -88,8 +88,16 @@ export function recapReady(y, now = new Date()) {
   return y < t || (y === t && now.getMonth() === 11);
 }
 
-const artistImage = (d, name) => artistRecFrom(d.db, name)?.image || '';
-const venueImage = (d, v) => d.db.venues?.[v.key]?.image || '';
+export const artistImage = (d, name) => artistRecFrom(d.db, name)?.image || '';
+export const venueImage = (d, v) => d.db.venues?.[v.key]?.image || '';
+
+// The same numbers the on-site Recap shows (null until the year's recap opens)
+export function recapStats(d, y) {
+  return y && recapReady(y) ? yearStats(y, {
+    shows: d.shows, artists: d.artists, venues: d.venues, themeFor, cityKey,
+    hasImage: name => !!artistImage(d, name),
+  }) : null;
+}
 
 // Everything a page and its card need. `path` is what follows /live-archive/.
 export function describe(d, path) {
@@ -112,10 +120,7 @@ export function describe(d, path) {
 
   if (sec === 'recap') {
     const y = Number(id);
-    const st = y && recapReady(y) ? yearStats(y, {
-      shows: d.shows, artists: d.artists, venues: d.venues, themeFor, cityKey,
-      hasImage: name => !!artistImage(d, name),
-    }) : null;
+    const st = recapStats(d, y);
     if (!st) return out(home);
     const top = st.venues[0]?.v;
     const cities = st.cities.length;

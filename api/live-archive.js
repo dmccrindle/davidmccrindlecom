@@ -2,7 +2,7 @@
 //   GET  /api/live-archive               public: all venues, artists and aliases
 //   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
-//        saveShow {key, patch: {fav, note, kind}} favourites for the yearly Recap; kind 'comedy' marks comedy shows
+//        saveShow {key, patch: {fav, note, kind}} favourites (fav = rank 1-3) for the yearly Recap; kind 'comedy' marks comedy shows
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
@@ -117,7 +117,11 @@ export default async function handler(req, res) {
         // Favourite flag + one-line note, keyed by date|artist-slug (created on first save)
         if (!/^\d{4}-\d{2}-\d{2}\|[a-z0-9-]+$/.test(str(b.key))) return res.status(400).json({ error: 'Bad show key' });
         const rec = (await getOne(K.shows, b.key)) || { fav: false, note: '' };
-        if ('fav' in (b.patch || {})) rec.fav = !!b.patch.fav;
+        // fav is a rank (1st/2nd/3rd of the year), or true for an older unranked favourite
+        if ('fav' in (b.patch || {})) {
+          const f = b.patch.fav;
+          rec.fav = [1, 2, 3].includes(f) ? f : !!f;
+        }
         if ('note' in (b.patch || {})) rec.note = str(b.patch.note).slice(0, 200);
         // Festival lives in the sheet; comedy (which the sheet can't hold) lives here
         if ('kind' in (b.patch || {})) rec.kind = b.patch.kind === 'comedy' ? 'comedy' : '';

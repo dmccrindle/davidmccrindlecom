@@ -107,6 +107,29 @@ function liveArchiveApi() {
   }
 }
 
+// Dev-only: /api/story (recap story images). Reads the sheet and, if .env.local has the
+// Upstash creds, the store; it never writes.
+function storyApi() {
+  return {
+    name: 'story-api',
+    configureServer(server) {
+      server.middlewares.use('/api/story', async (req, res) => {
+        try {
+          const url = new URL(req.originalUrl || req.url, 'http://localhost')
+          const mod = await server.ssrLoadModule('/api/story.js')
+          const buf = await mod.renderStory(Number(url.searchParams.get('y')), String(url.searchParams.get('c') || ''))
+          if (!buf) { res.statusCode = 404; return res.end('No such story') }
+          res.setHeader('Content-Type', 'image/png')
+          res.end(buf)
+        } catch (e) {
+          res.statusCode = 500
+          res.end(e.message)
+        }
+      })
+    },
+  }
+}
+
 // Custom plugin: rewrites deep sub-routes to their page's index.html
 // so that refreshing on a History API URL (e.g. /live-archive/artists/coldplay)
 // serves the right HTML rather than a 404.
@@ -154,7 +177,7 @@ export default defineConfig(({ mode }) => {
  return {
   root: '.',
   appType: 'mpa',
-  plugins: [cmsApi(), liveArchiveApi(), mpaFallback()],
+  plugins: [cmsApi(), liveArchiveApi(), storyApi(), mpaFallback()],
   build: {
     outDir: 'dist',
     emptyOutDir: true,
