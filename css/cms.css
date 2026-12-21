@@ -240,6 +240,19 @@ details.adv > div { margin-top: 14px; display: flex; flex-direction: column; gap
 .cand:hover { border-color: var(--accent); }
 .cand small { color: var(--dim); display: block; margin-top: 2px; font-size: 12px; }
 
+/* setlist.fm import */
+.sl-card { margin-bottom: 16px; }
+.sl-bar { display: flex; gap: 8px; }
+.sl-bar .search { max-width: none; }
+:is(.cms) .sl-bar input[type="date"] { width: 168px; flex: none; }
+.sl-cand { display: flex; flex-direction: column; gap: 2px; }
+.sl-cand .tag { height: 18px; margin-left: 4px; vertical-align: 1px; }
+.sl-msg { margin-top: 10px; }
+.sl-done { margin-top: 14px; padding: 12px 14px; border-radius: 10px; background: #171a0c; border: 1px solid #3f4214; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.sl-done a { color: var(--accent); margin-left: 6px; }
+.sl-bill { display: flex; flex-direction: column; gap: 8px; }
+@media (max-width: 640px) { .sl-bar { flex-wrap: wrap; } :is(.cms) .sl-bar input[type="date"] { flex: 1; } }
+
 /* ── Favourites ────────────────────────────── */
 .podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 18px; }
 .pod { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel); min-width: 0; }

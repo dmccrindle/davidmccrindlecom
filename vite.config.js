@@ -138,7 +138,18 @@ function setlistApi() {
       server.middlewares.use('/api/setlist', async (req, res) => {
         res.setHeader('Content-Type', 'application/json')
         try {
-          const key = new URL(req.originalUrl || req.url, 'http://localhost').searchParams.get('key') || ''
+          const url = new URL(req.originalUrl || req.url, 'http://localhost')
+          if (url.searchParams.get('action')) { // CMS lookups (setlist.fm, read-only)
+            const mod = await server.ssrLoadModule('/api/setlist.js')
+            const shim = {
+              status(c) { res.statusCode = c; return shim },
+              json(o) { res.end(JSON.stringify(o)); return shim },
+              setHeader: (...a) => res.setHeader(...a),
+              end: (...a) => res.end(...a),
+            }
+            return await mod.default({ query: Object.fromEntries(url.searchParams), headers: req.headers, laDevBypass: true }, shim)
+          }
+          const key = url.searchParams.get('key') || ''
           const core = await server.ssrLoadModule('/api/_lib/la-core.js')
           const { SETLISTS } = await server.ssrLoadModule('/api/_lib/setlistfm.js')
           const { publicRec } = await server.ssrLoadModule('/api/setlist.js')
@@ -196,7 +207,7 @@ function mpaFallback() {
 export default defineConfig(({ mode }) => {
  // Upstash keys are Production-only in Vercel; fall back to .env.production.local for local dev
  const env = { ...loadEnv('production', process.cwd(), ''), ...loadEnv(mode, process.cwd(), '') }
- for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN']) if (env[k] && !process.env[k]) process.env[k] = env[k]
+ for (const k of ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'SETLISTFM_API_KEY']) if (env[k] && !process.env[k]) process.env[k] = env[k]
  return {
   root: '.',
   appType: 'mpa',

@@ -13,8 +13,8 @@ export const sheetRows = () => ST.rows;
 
 export const COUNTRIES = [
   ['US', '🇺🇸 United States'], ['Scotland', '🏴󠁧󠁢󠁳󠁣󠁴󠁿 Scotland'], ['England', '🏴󠁧󠁢󠁥󠁮󠁧󠁿 England'], ['Wales', '🏴󠁧󠁢󠁷󠁬󠁳󠁿 Wales'],
-  ['Northern Ireland', '🇬🇧 Northern Ireland'], ['UK', '🇬🇧 United Kingdom (auto-mapped by city)'], ['IE', '🇮🇪 Ireland'],
-  ['Canada', '🇨🇦 Canada'], ['DE', '🇩🇪 Germany'], ['Sweden', '🇸🇪 Sweden'], ['Norway', '🇳🇴 Norway'],
+  ['Northern Ireland', '🇬🇧 Northern Ireland'], ['UK', '🇬🇧 United Kingdom (auto-mapped by city)'], ['Ireland', '🇮🇪 Ireland'],
+  ['Canada', '🇨🇦 Canada'], ['Germany', '🇩🇪 Germany'], ['Sweden', '🇸🇪 Sweden'], ['Norway', '🇳🇴 Norway'],
 ];
 const toCsvDate = iso => { const [y, m, d] = iso.split('-'); return `${+m}/${+d}/${y}`; };
 const toIso = d => { const m = String(d).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? `${m[3]}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}` : d; };
@@ -156,6 +156,17 @@ export function renderAdd(page) {
   page.innerHTML = `
     <div class="page-head"><div><h1>Add a show</h1><p>Adds a row to the Google Sheet. The Live Archive picks it up within a few minutes.</p></div></div>
     <div class="split">
+      <div>
+      <div class="card sl-card">
+        <h2>Fill in from setlist.fm</h2>
+        <p class="card-sub">Paste a setlist.fm link, or search for an artist (add a date to narrow it down).</p>
+        <form class="sl-bar" id="sl-form">
+          <div class="search">${ICON.search}<input id="sl-q" placeholder="setlist.fm link or artist name" aria-label="setlist.fm link or artist name" autocomplete="off"></div>
+          <input type="date" id="sl-date" aria-label="Date (optional)">
+          <button class="btn" type="submit">Find</button>
+        </form>
+        <div id="sl-out"></div>
+      </div>
       <form class="card" id="add-form" novalidate>
         ${formHtml({ autofocus: true }, 'add')}
         <div class="form-foot">
@@ -164,6 +175,7 @@ export function renderAdd(page) {
           <span class="kbd-hint"><kbd>${modKey}</kbd> <kbd>Enter</kbd> to add</span>
         </div>
       </form>
+      </div>
       <aside class="card">
         <h2>Latest rows</h2>
         <p class="card-sub">The bottom of the sheet. Click one to edit it.</p>
@@ -173,7 +185,8 @@ export function renderAdd(page) {
   const form = $('#add-form', page);
   wireForm(form);
   form.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); form.requestSubmit(); } });
-  form.addEventListener('reset', () => setTimeout(() => { $$('.autofilled', form).forEach(el => el.classList.remove('autofilled')); $('[data-dup]', form).hidden = true; $('[data-f="date"]', form).focus(); }));
+  form.addEventListener('reset', () => setTimeout(() => { $$('.autofilled', form).forEach(el => el.classList.remove('autofilled')); $('[data-dup]', form).hidden = true; if (!form.dataset.filling) $('#sl-out', page).innerHTML = ''; $('[data-f="date"]', form).focus(); }));
+  wireSetlistFm(page, form);
   form.addEventListener('submit', async e => {
     e.preventDefault();
     if (!validate(form)) return;
@@ -199,6 +212,105 @@ export function renderAdd(page) {
   $('#add-recent', page).addEventListener('click', e => { const b = e.target.closest('[data-idx]'); if (b) openShow(+b.dataset.idx); });
   onSheetChange(drawRecent);
   if (ST.loaded) drawRecent();
+}
+
+// ── Fill the form from setlist.fm ─────────────
+const nm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/&/g, ' and ').replace(/\bsaint\b/g, 'st').replace(/[^a-z0-9]+/g, ' ').trim().replace(/^the /, '');
+const cityPart = c => nm(String(c || '').replace(/,\s*[A-Z]{2}$/, ''));
+// Use the sheet's own spelling for artists and venues so the archive doesn't split them in two.
+const snapArtist = n => ST.names.find(x => nm(x) === nm(n)) || n;
+function snapVenue(name, city) {
+  const c = cityPart(city);
+  const strip = v => ` ${nm(v)} `.replace(` ${c} `, ' ').trim();
+  const here = Object.entries(ST.venues).filter(([, v]) => cityPart(v.city) === c);
+  const a0 = strip(name);
+  const hit = here.find(([v]) => nm(v) === nm(name)) || here.find(([v]) => strip(v) === a0)
+    || here.find(([v]) => { const b = strip(v); return a0.length > 3 && b.length > 3 && (` ${a0} `.includes(` ${b} `) || ` ${b} `.includes(` ${a0} `)); });
+  return hit ? { venue: hit[0], city: hit[1].city, country: hit[1].country } : null;
+}
+// The sheet's spelling of a city ("St Paul, MN" rather than "St. Paul, MN")
+const snapCity = city => ST.rows.find(r => nm(r.city) === nm(city))?.city || city;
+
+async function slApi(params) {
+  const r = await fetch('/api/setlist?' + new URLSearchParams(params));
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `setlist.fm lookup failed (${r.status})`);
+  return j;
+}
+function wireSetlistFm(page, form) {
+  const out = $('#sl-out', page), q = $('#sl-q', page), dt = $('#sl-date', page);
+  const f = k => $(`[data-f="${k}"]`, form);
+  const find = () => busy($('#sl-form button', page), async () => {
+    const text = q.value.trim();
+    if (!text) return q.focus();
+    const isUrl = /setlist\.fm|^[0-9a-f]{7,8}$/i.test(text);
+    out.innerHTML = '';
+    try {
+      const list = await slApi(isUrl ? { action: 'find', url: text } : { action: 'find', artist: text, date: dt.value });
+      if (!list.length) {
+        out.innerHTML = `<p class="kbd-hint sl-msg">Nothing on setlist.fm for ${esc(text)}${dt.value ? ` on ${esc(fmtLong(dt.value))}. Try without the date.` : '. Check the spelling.'}</p>`;
+        return;
+      }
+      out.innerHTML = `<div class="cands">${list.map((c, i) => {
+        const have = ST.rows.some(r => r.iso === c.date && nm(r.artist) === nm(c.artist));
+        return `<button type="button" class="cand sl-cand" data-i="${i}"><span><b>${esc(c.artist)}</b> · ${esc(fmtLong(c.date))}${have ? ' <span class="tag warn">Already in the sheet</span>' : ''}</span>
+          <small>${esc(c.venue)}, ${esc(c.city)}${c.country !== 'US' ? ` · ${esc(c.country)}` : ''}${c.tour ? ` · ${esc(c.tour)}` : ''}${c.songs ? ` · ${c.songs} songs` : ''}</small></button>`;
+      }).join('')}</div>${list.length === 20 ? '<p class="kbd-hint sl-msg">Showing the 20 most recent. Add a date to find older shows.</p>' : ''}`;
+      $$('[data-i]', out).forEach(b => (b.onclick = () => fill(list[b.dataset.i])));
+      if (list.length === 1 && isUrl) fill(list[0]);
+    } catch (e) { toast(e.message, { type: 'err' }); }
+  });
+  $('#sl-form', page).addEventListener('submit', e => { e.preventDefault(); find(); });
+  q.addEventListener('paste', () => setTimeout(() => { if (/setlist\.fm\/setlist\//.test(q.value)) find(); }));
+
+  async function fill(c) {
+    const snap = snapVenue(c.venue, c.city);
+    const set = (k, v) => { const el = f(k); el.value = v; el.classList.toggle('autofilled', !!v); };
+    form.dataset.filling = '1';
+    form.reset();
+    await new Promise(r => setTimeout(r)); // let the reset handler run first
+    delete form.dataset.filling;
+    set('date', c.date);
+    set('artist', snapArtist(c.artist));
+    $('input[type=radio][value=band]', form).checked = true;
+    set('venue', snap?.venue || c.venue);
+    set('city', snap?.city || snapCity(c.city));
+    // Older rows say "UK"; the sheet should name the nation (Scotland, England…)
+    const country = snap?.country && !(snap.country === 'UK' && c.country !== 'UK') ? snap.country : c.country;
+    const sel = f('country');
+    if (![...sel.options].some(o => o.value === country)) sel.add(new Option(country, country));
+    sel.value = country;
+    sel.classList.add('autofilled');
+    set('tour', c.tour);
+    f('date').dispatchEvent(new Event('change'));
+    $('input[type=radio][value=band]', form).dispatchEvent(new Event('change'));
+    out.innerHTML = `<div class="sl-done">
+      <div><b>Filled in from setlist.fm.</b> Check it, add friends or notes, then press Add show.<a href="${esc(c.url)}" target="_blank" rel="noopener">View on setlist.fm ↗</a></div>
+      ${snap && snap.venue !== c.venue ? `<div class="kbd-hint">Matched to your venue “${esc(snap.venue)}” (setlist.fm calls it “${esc(c.venue)}”).</div>` : ''}
+      <div class="sl-bill" id="sl-bill"><span class="kbd-hint">Looking for support acts…</span></div></div>`;
+    try {
+      const bill = c.venueId ? await slApi({ action: 'bill', venueId: c.venueId, date: c.date, artist: c.artist }) : [];
+      const box = $('#sl-bill', out);
+      if (!box) return;
+      if (!bill.length) { box.innerHTML = '<span class="kbd-hint">No other acts listed on setlist.fm for this night.</span>'; return; }
+      const names = bill.map(snapArtist);
+      // A long list is probably a festival bill: let David pick who he saw
+      const picked = new Set(names.length <= 4 ? names : []);
+      const apply = () => { f('support').value = names.filter(n => picked.has(n)).join('; '); f('support').classList.toggle('autofilled', picked.size > 0); };
+      box.innerHTML = `<span class="field-label">${names.length > 4 ? `Also on the bill: ${names.length} acts, probably a festival. Tap the ones you saw.` : 'Support acts (tap to leave one out)'}</span>
+        <div class="chips">${names.map((n, i) => `<button type="button" class="chip" data-b="${i}" aria-pressed="${picked.has(n)}">${esc(n)}</button>`).join('')}</div>`;
+      $$('[data-b]', box).forEach(b => (b.onclick = () => {
+        const n = names[b.dataset.b];
+        if (picked.has(n)) picked.delete(n); else picked.add(n);
+        b.setAttribute('aria-pressed', String(picked.has(n)));
+        apply();
+      }));
+      apply();
+    } catch (e) {
+      const box = $('#sl-bill', out);
+      if (box) box.innerHTML = `<span class="kbd-hint">Couldn't load support acts: ${esc(e.message)}</span>`;
+    }
+  }
 }
 
 // ── Shows page ───────────────────────────────

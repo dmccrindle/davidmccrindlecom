@@ -121,3 +121,58 @@ export async function refreshRecent(d, { days = 60, max = 40, getAllCached, save
   }
   return out;
 }
+
+// ── CMS: fill the Add show form from setlist.fm ──────────────
+// Country and city in the sheet's own format: "Minneapolis, MN", "Glasgow" + Scotland, "Dublin" + Ireland.
+const COUNTRY = { US: 'US', IE: 'Ireland', DE: 'Germany', SE: 'Sweden', NO: 'Norway', CA: 'Canada' };
+const NATIONS = ['Scotland', 'England', 'Wales', 'Northern Ireland'];
+const UK_CITY = { glasgow: 'Scotland', edinburgh: 'Scotland', aberdeen: 'Scotland', dundee: 'Scotland', belfast: 'Northern Ireland', cardiff: 'Wales' };
+const isoDate = d => { const [dd, mm, yy] = String(d || '').split('-'); return yy ? `${yy}-${mm}-${dd}` : ''; };
+
+export function toSheetShow(sl) {
+  const c = sl.venue?.city || {};
+  const code = c.country?.code || '';
+  let city = String(c.name || '').replace(/^Saint /, 'St ');
+  let country = COUNTRY[code] || c.country?.name || code;
+  if (code === 'US' || code === 'CA') city = c.stateCode ? `${city}, ${c.stateCode}` : city;
+  if (code === 'GB') country = NATIONS.find(n => n === c.state) || UK_CITY[norm(city)] || 'UK';
+  const songs = (sl.sets?.set || []).reduce((n, set) => n + (set.song || []).filter(x => x.name && !x.tape).length, 0);
+  return {
+    id: sl.id, url: sl.url, date: isoDate(sl.eventDate),
+    artist: sl.artist?.name || '', mbid: sl.artist?.mbid || '',
+    venue: sl.venue?.name || '', venueId: sl.venue?.id || '', city, country,
+    tour: sl.tour?.name || '', songs,
+  };
+}
+
+// By setlist.fm link/id, or by artist (+ optional ISO date). Exact name matches first.
+export async function findShows({ url = '', artist = '', date = '' }) {
+  const id = String(url).match(/([0-9a-f]{6,8})(?:\.html)?\s*$/i)?.[1];
+  if (url) {
+    if (!id) throw new Error('That doesn’t look like a setlist.fm link');
+    const sl = await get(`/setlist/${id}`, {});
+    return sl ? [toSheetShow(sl)] : [];
+  }
+  if (!artist.trim()) throw new Error('Type an artist or paste a setlist.fm link');
+  const [y, m, d] = String(date).split('-');
+  const res = await get('/search/setlists', { artistName: artist.trim(), date: d ? `${d}-${m}-${y}` : '', year: !d && /^\d{4}$/.test(date) ? date : '' });
+  const want = norm(artist);
+  return (res?.setlist || []).map(toSheetShow)
+    .sort((a, b) => (norm(b.artist) === want) - (norm(a.artist) === want))
+    .slice(0, 20);
+}
+
+// Everyone else with a setlist at that venue on that day: the support acts (or the festival bill).
+export async function sameBill(venueId, date, artist) {
+  if (!/^[0-9a-f]{6,10}$/i.test(String(venueId)) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return [];
+  const [y, m, d] = date.split('-');
+  const res = await get('/search/setlists', { venueId, date: `${d}-${m}-${y}` });
+  const main = norm(artist);
+  const seen = new Set();
+  return (res?.setlist || []).map(sl => sl.artist?.name).filter(n => {
+    const k = norm(n);
+    if (!n || k === main || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
