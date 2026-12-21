@@ -135,19 +135,6 @@ function setlistApi() {
   return {
     name: 'setlist-api',
     configureServer(server) {
-      // Read-only: photos uploaded in the CMS
-      server.middlewares.use('/api/la-photo', async (req, res) => {
-        try {
-          const url = new URL(req.originalUrl || req.url, 'http://localhost')
-          const mod = await server.ssrLoadModule('/api/la-photo.js')
-          const shim = {
-            status(c) { res.statusCode = c; return shim },
-            setHeader: (...a) => res.setHeader(...a),
-            end: (...a) => res.end(...a),
-          }
-          await mod.default({ query: Object.fromEntries(url.searchParams) }, shim)
-        } catch (e) { res.statusCode = 500; res.end(e.message) }
-      })
       server.middlewares.use('/api/setlist', async (req, res) => {
         res.setHeader('Content-Type', 'application/json')
         try {

@@ -1,5 +1,6 @@
 // Live Archive venues + artists.
 //   GET  /api/live-archive               public: all venues, artists and aliases
+//   GET  /api/live-archive?action=photo&id=…  an uploaded artist/venue photo (api/_lib/la-photo.js)
 //   GET  /api/live-archive?action=cron   Vercel cron (Bearer CRON_SECRET): add new venues/artists from the sheet,
 //                                        then look for setlists for the last 60 days of shows
 //   POST /api/live-archive {action, ...} CMS only (cms_token cookie)
@@ -13,7 +14,7 @@ import {
 import { loadData } from './_lib/la-share.js';
 import { artistRecFrom } from '../js/live-archive/model.js';
 import { SETLISTS, refreshRecent } from './_lib/setlistfm.js';
-import { PHOTO_ID } from './la-photo.js';
+import { PHOTO_ID, photoUrl, isPhotoUrl, servePhoto } from './_lib/la-photo.js';
 
 export const config = { maxDuration: 60 };
 
@@ -45,10 +46,10 @@ function applyPatch(rec, patch, fields) {
   return rec;
 }
 
-// Uploaded photos live in their own hash; the record's image points at /api/la-photo.
+// Uploaded photos live in their own hash; the record's image points at /api/live-archive?action=photo.
 const MAX_PHOTO = 650 * 1024;
 const photoTarget = kind => (kind === 'venue' ? { kind: 'venue', hash: K.venues } : { kind: 'artist', hash: K.artists });
-const isUpload = url => String(url || '').startsWith('/api/la-photo?');
+const isUpload = isPhotoUrl;
 // When a record stops using its uploaded photo, delete the stored bytes.
 async function dropPhoto(kind, id, before, after) {
   if (isUpload(before) && before !== after) await redis(['HDEL', K.photos, `${kind}:${id}`]);
@@ -72,6 +73,8 @@ export default async function handler(req, res) {
       res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=86400');
       return res.status(200).json(await getAll());
     }
+
+    if (req.method === 'GET' && action === 'photo') return await servePhoto(req, res);
 
     if (req.method === 'GET' && action === 'cron') {
       const secret = process.env.CRON_SECRET;
@@ -181,7 +184,7 @@ export default async function handler(req, res) {
         if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return res.status(400).json({ error: 'That is not a JPEG' });
         if (bytes.length > MAX_PHOTO) return res.status(413).json({ error: 'Photo is too large' });
         await redis(['HSET', K.photos, `${kind}:${id}`, m[1]]);
-        rec.image = `/api/la-photo?id=${encodeURIComponent(`${kind}:${id}`)}&v=${Date.now().toString(36)}`;
+        rec.image = photoUrl(`${kind}:${id}`);
         rec.imageSource = 'upload';
         rec.imagePos = str(b.imagePos);
         rec.updatedAt = now();
