@@ -32,6 +32,24 @@
           <a href="/experience/">Experience</a>
           <a href="/live-archive/" class="active" aria-current="page">Live Archive</a>
         </div>
+        <!-- Mobile: a section picker in the middle and the site links behind a menu button -->
+        <label class="la-msel">
+          <span class="sr-only">Browse the archive</span>
+          <select id="la-msel">
+            <option value="">Live Archive</option>
+            <option value="dates">Dates</option>
+            <option value="artists">Artists</option>
+            <option value="venues">Venues</option>
+            <option value="stats">Stats</option>
+          </select>
+          <svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5 6 6.5l5-5"/></svg>
+        </label>
+        <button class="la-burger" id="la-burger" type="button" aria-expanded="false" aria-controls="la-menu" aria-label="Menu"><span></span><span></span><span></span></button>
+        <div class="la-menu" id="la-menu" hidden>
+          <a href="/">Home</a>
+          <a href="/experience/">Experience</a>
+          <a href="/live-archive/" aria-current="page">Live Archive</a>
+        </div>
       </nav>
 
       <div class="la-stage">

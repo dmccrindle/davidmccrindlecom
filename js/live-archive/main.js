@@ -561,6 +561,22 @@ function hero({ name, imgName, imgType, imgCtx, back, extra = '' }) {
   </header>`;
 }
 
+// The shows either side of this one, at the foot of a show page
+function showPager(s) {
+  const card = (t, dir, label) => {
+    if (!t) return `<span class="la-pn-a la-pn-${dir} is-empty"></span>`;
+    const q = dateParts(t.date);
+    return `<a class="la-pn-a la-pn-${dir}" href="${showUrl(t)}" style="${themeStyle(themeFor(t.artist))}">
+      <small>${dir === 'prev' ? '← ' : ''}${label}${dir === 'next' ? ' →' : ''}</small>
+      <b>${esc(t.artist)}</b>
+      <span>${q.d} ${q.mon} ${t.date.slice(0, 4)} · ${esc(t.venue)}</span>
+    </a>`;
+  };
+  return `<nav class="la-pn" aria-label="Previous and next show">
+    ${card(BY_NUM.get(s.num - 1), 'prev', 'Previous show')}${card(BY_NUM.get(s.num + 1), 'next', 'Next show')}
+  </nav>`;
+}
+
 function viewShow(s) {
   const p = dateParts(s.date);
   const v = venueOf(s);
@@ -598,6 +614,7 @@ function viewShow(s) {
         <p class="la-label">Setlist</p>
         <div class="la-setlist-body"><span class="la-setlist-wait"></span></div>
       </section>` : ''}
+      ${showPager(s)}
     </div>
   </article>`;
 }
@@ -743,8 +760,13 @@ function parseRoute() {
   return { sec: sec || 'home', id: id ? decodeURIComponent(id) : null };
 }
 
+const isMobile = () => matchMedia('(max-width: 820px)').matches;
+
 function go(href, replace = false) {
   setMapFull(false);
+  setMenu(false);
+  // On mobile the page itself scrolls, so each new page starts at the top
+  if (isMobile() && !replace) window.scrollTo({ top: 0, behavior: 'instant' });
   const depth = (history.state?.depth || 0) + (replace ? 0 : 1);
   history[replace ? 'replaceState' : 'pushState']({ la: true, depth }, '', href);
   render();
@@ -845,6 +867,8 @@ function setActiveSection(sec) {
     a.classList.toggle('active', on);
     if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   });
+  const sel = $('la-msel');
+  if (sel) { sel.value = ['dates', 'artists', 'venues', 'stats'].includes(sec) ? sec : ''; sel.dataset.sec = sel.value; }
 }
 
 function render() {
@@ -1040,6 +1064,15 @@ function collapseTo(path) {
 
 // ── Events ─────────────────────────────────────
 
+function setMenu(open) {
+  const menu = $('la-menu'), btn = $('la-burger');
+  if (!menu || menu.hidden === !open) return;
+  menu.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+  btn.setAttribute('aria-label', open ? 'Close menu' : 'Menu');
+  document.body.classList.toggle('la-menu-open', open);
+}
+
 function bindEvents() {
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href]');
@@ -1054,7 +1087,19 @@ function bindEvents() {
     go(url.pathname);
   });
 
-  window.addEventListener('popstate', () => { setMapFull(false); render(); });
+  window.addEventListener('popstate', () => { setMapFull(false); setMenu(false); render(); });
+
+  // Mobile header: section picker + menu
+  $('la-msel').addEventListener('change', e => go(`${BASE}/${e.target.value}`));
+  $('la-burger').addEventListener('click', () => setMenu($('la-menu').hidden));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') setMenu(false); });
+  document.addEventListener('click', e => { if (!e.target.closest('.la-menu, .la-burger')) setMenu(false); });
+
+  // On mobile, On this day sits under the photo grid rather than over the map
+  const otd = $('la-otd'), mapCol = document.querySelector('.la-map-col'), shell = document.querySelector('.la-shell');
+  const placeOtd = () => { const want = isMobile() ? shell : mapCol; if (otd.parentElement !== want) want.append(otd); };
+  matchMedia('(max-width: 820px)').addEventListener('change', placeOtd);
+  placeOtd();
 
   $('la-map-full').addEventListener('click', () => setMapFull(!mapFull));
   // Back to this page's starting view (the US, an artist's shows, a venue...)
