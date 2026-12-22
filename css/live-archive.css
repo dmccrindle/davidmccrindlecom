@@ -1259,11 +1259,11 @@ body:not(.view-home):not(.la-map-is-full) .la-otd { translate: 0 100%; visibilit
   .la-panel { order: 5; }
   .la-tl { padding: 18px 16px 10px; }
 
-  /* Artist and venue pages: photo, a slimmer map, then the shows */
-  .view-detail:not(.is-show) :is(.la-panel, .la-panel-inner, .la-detail) { display: contents; }
-  .view-detail:not(.is-show) .la-hero { order: 1; background-color: var(--bg); color: var(--fg); min-height: 46vh; }
-  .view-detail:not(.is-show) .la-map-col { order: 2; height: 22vh; }
-  .view-detail:not(.is-show) .la-body { order: 3; background: var(--bg); color: var(--fg); }
+  /* Show, artist and venue pages: photo, a slimmer map, then everything else */
+  .view-detail :is(.la-panel, .la-panel-inner, .la-detail) { display: contents; }
+  .view-detail .la-hero { order: 1; background-color: var(--bg); color: var(--fg); min-height: 46vh; }
+  .view-detail .la-map-col { order: 2; height: 22vh; }
+  .view-detail .la-body { order: 3; background: var(--bg); color: var(--fg); }
 
   .la-pn-a { padding: 12px; }
 }
