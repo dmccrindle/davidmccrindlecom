@@ -3070,6 +3070,7 @@
       animation: card-pop 0.45s cubic-bezier(0.16,1,0.3,1) both;
     }
   </style>
+  <link rel="stylesheet" href="/css/portfolio-archive.css">
 </head>
 <body>
   <!-- Nav -->
@@ -3090,10 +3091,14 @@
       <option value="security">Security</option>
       <option value="__logout__">Log Out</option>
     </select>
-    <div style="display:flex;align-items:center;gap:10px">
+    <button class="pa-back" type="button" onclick="window.navigateTo('gallery')">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg>
+      All work
+    </button>
+    <div class="pa-nav-right" style="display:flex;align-items:center;gap:10px">
       <button class="bento-filter-toggle" id="bento-filter-toggle" onclick="window.toggleFilterDrawer()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
-        Filter
+        <span id="pa-filter-label">Filter</span>
       </button>
       <button class="logout-btn" onclick="doLogout()">Logout</button>
     </div>
@@ -3157,15 +3162,13 @@
 
     <!-- Black header -->
     <div class="cs-header">
-      <button class="cs-back-new" onclick="window.navigateTo('gallery')">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/>
-        </svg>
-        Back to Portfolio
-      </button>
-      <p class="cs-company-label" id="cs-company"></p>
-      <h1 class="cs-title" id="cs-title"></h1>
-      <p class="cs-subtitle" id="cs-subtitle"></p>
+      <div class="cs-head-inner">
+        <div class="cs-head-main">
+          <p class="cs-company-label" id="cs-company"></p>
+          <h1 class="cs-title" id="cs-title"></h1>
+        </div>
+        <p class="cs-subtitle" id="cs-subtitle"></p>
+      </div>
     </div>
 
     <!-- Hero image (full-width, max 375px) -->
@@ -3231,6 +3234,24 @@
   <script type="module">
     import '/js/analytics.js';
     import { projects } from '/js/portfolio-data.js';
+    import { THEMES, themeFor } from '/js/live-archive/themes.js';
+
+    // ── Live Archive palettes: every project gets a background/foreground pair ──
+    const PROJECT_THEMES = {
+      'sprout': 'forest', 'chekt': 'violet', 'popquiz': 'pink', 'thrivent': 'electric',
+      'kitchen-blueprint': 'sky', 'scorecard': 'lime', 'ux-site': 'teal', 'cargill': 'yellow',
+      'nosherie': 'orange', 'digital-ordering': 'red', 'morsel': 'cream', 'sleep-number': 'plum',
+      'unisys': 'red', 'transmission': 'violet', 'thymes': 'cream', 'risk-trade': 'teal',
+      '3m-hearing': 'sky', 'ieee': 'electric', 'eventis': 'plum', 'cwt': 'pink',
+      'unisys-vantagepoint': 'orange', 'shinebox': 'forest', 'samsung-smartthings': 'electric',
+      'concert-archive': 'yellow', 'music-photography': 'red', 'nc4': 'plum', 'assetrac': 'orange',
+    };
+    function projectTheme(p) {
+      return THEMES.find(t => t.name === PROJECT_THEMES[p.slug]) || themeFor(p.slug);
+    }
+    const themeVars = t => `--bg:${t.bg};--fg:${t.fg};--photo:${t.photo}`;
+    const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
     // ── Element refs ─────────────────────────────
     const navbar = document.getElementById('navbar');
@@ -3413,77 +3434,102 @@
       const config = audienceConfig || defaultConfig;
       const projList = normalizeProjList(config?.projects);
       const largeSet = new Set(projList.filter(i => i.large).map(i => i.slug));
-
       const all = getFilteredProjects().filter(p => !p.externalUrl);
-      const featured = config
-        ? all.filter(p => largeSet.has(p.slug))
-        : all.filter(p => p.featured);
-      const others = all.filter(p => config ? !largeSet.has(p.slug) : !p.featured);
+      const isBig = p => config ? largeSet.has(p.slug) : !!p.featured;
+      // Large projects lead, then everything else, in the audience's order
+      const ordered = [...all.filter(isBig), ...all.filter(p => !isBig(p))];
 
-      // Featured: stacked horizontal cards
-      if (featured.length > 0) {
-        const featList = document.createElement('div');
-        featList.className = 'pf-featured-list';
-        featured.forEach(p => {
-          const meta = projectMeta[p.slug] || {};
-          const bgColor = meta.bgColor || p.cardColor || '#1a1a1a';
-          const imgSrc = p.cardImg || p.heroImg || p.thumbnail;
-          const description = meta.description || p.description || '';
-          const tags = (p.tags || []).slice(0, 3);
-          const item = document.createElement('div');
-          item.className = 'pf-featured-item';
-          item.style.background = bgColor;
-          item.innerHTML = `
-            <div class="pf-featured-img-wrap">
-              ${imgSrc ? `<img class="pf-featured-img" src="${imgSrc}" alt="${p.title}" style="object-position:${p.cardImgPosition || 'top center'}">` : ''}
-            </div>
-            <div class="pf-featured-body">
-              <div class="pf-featured-text">
-                <div class="pf-featured-eyebrow">${p.company || ''}</div>
-                <div class="pf-featured-title">${p.gridTitle || p.title}</div>
-                ${description ? `<div class="pf-featured-desc">${description}</div>` : ''}
-              </div>
-              <button class="pf-featured-view">View</button>
-            </div>`;
-          item.addEventListener('click', () => showCaseStudy(p));
-          featList.appendChild(item);
+      const count = document.createElement('div');
+      count.className = 'pa-count';
+      count.innerHTML = `<b>${ordered.length}</b> ${ordered.length === 1 ? 'case study' : 'case studies'}${activeFilter !== 'all' ? ` in ${escHtml(FILTER_META[activeFilter]?.label || activeFilter)}` : ''}`;
+      grid.appendChild(count);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'pa-grid';
+      // Rhythm: the first large project spans the grid, the rest pair up (a leftover spans too)
+      const larges = ordered.filter(isBig);
+      const spanning = new Set([larges[0], larges.length > 1 && (larges.length - 1) % 2 ? larges.at(-1) : null].filter(Boolean));
+      ordered.forEach((p, i) => {
+        const meta = projectMeta[p.slug] || {};
+        const t = projectTheme(p);
+        const img = p.cardImg || p.heroImg || p.thumbnail;
+        const desc = meta.description || p.description || '';
+        const big = spanning.has(p);
+        const featured = isBig(p);
+        const tile = document.createElement('a');
+        tile.className = 'pa-tile' + (big ? ' big' : '');
+        tile.href = '/experience/portfolio/' + p.slug;
+        tile.style.cssText = themeVars(t) + `;--i:${Math.min(i, 10)}`;
+        tile.innerHTML = `
+          <span class="pa-tile-media">
+            ${img ? `<img class="pa-duo" src="${img}" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" style="object-position:${p.cardImgPosition || 'center top'}">
+            <img class="pa-color" src="${img}" alt="" loading="lazy" style="object-position:${p.cardImgPosition || 'center top'}">` : ''}
+          </span>
+          <span class="pa-tile-body">
+            <span class="pa-tile-k">${escHtml(p.company || '')}</span>
+            <span class="pa-tile-title">${escHtml(p.gridTitle || p.title)}</span>
+            ${desc && featured ? `<span class="pa-tile-desc">${escHtml(desc)}</span>` : ''}
+            <span class="pa-tile-go" aria-hidden="true">→</span>
+          </span>`;
+        tile.addEventListener('click', e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+          e.preventDefault();
+          pushIn(p, tile);
         });
-        grid.appendChild(featList);
-      }
+        wrap.appendChild(tile);
+      });
+      grid.appendChild(wrap);
+    }
 
-      // Other Work: 2-col grid
-      if (others.length > 0) {
-        const label = document.createElement('div');
-        label.className = 'pf-other-label';
-        label.textContent = 'Other Work';
-        grid.appendChild(label);
-
-        const otherGrid = document.createElement('div');
-        otherGrid.className = 'pf-other-grid';
-        others.forEach(p => {
-          const meta = projectMeta[p.slug] || {};
-          const imgSrc = p.cardImg || p.heroImg || p.thumbnail;
-          const bgColor = meta.bgColor || p.cardColor || '#1a1a1a';
-          const description = meta.description || p.description || '';
-          const card = document.createElement('div');
-          card.className = 'pf-other-card';
-          card.style.background = bgColor;
-          card.innerHTML = `
-            ${imgSrc ? `<img class="pf-other-img" src="${imgSrc}" alt="${p.title}">` : ''}
-            <div class="pf-other-hover">
-              <div class="pf-other-name">${p.gridTitle || p.title}</div>
-              ${description ? `<div class="pf-other-desc">${description}</div>` : ''}
-              <button class="pf-other-btn">View</button>
-            </div>`;
-          card.addEventListener('click', () => showCaseStudy(p));
-          otherGrid.appendChild(card);
-        });
-        grid.appendChild(otherGrid);
-      }
+    // ── Push in: the tile's colour grows to fill the screen, then hands over
+    //    to a case-study header in the same colour ──
+    var galleryScroll = 0;
+    function pushIn(p, fromEl) {
+      if (document.getElementById('gallery-view').classList.contains('active')) galleryScroll = window.scrollY;
+      if (!fromEl || reducedMotion()) { showCaseStudy(p); return; }
+      const t = projectTheme(p);
+      const r = fromEl.getBoundingClientRect();
+      const ov = document.createElement('div');
+      ov.className = 'pa-push';
+      ov.style.cssText = themeVars(t);
+      ov.innerHTML = `<div class="pa-push-text"><span>${escHtml(CATEGORY_LABELS[p.industry] || p.company || '')}</span><b>${escHtml(p.title)}</b></div>`;
+      const from = `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`;
+      ov.style.clipPath = from;
+      document.body.appendChild(ov);
+      // The nav rides above the block, easing into the project's colours
+      const nav = document.getElementById('navbar');
+      nav.style.setProperty('--pa-push-fg', t.fg);
+      nav.classList.add('pa-nav-push');
+      document.body.classList.add('pa-pushing');
+      fromEl.classList.add('pa-picked');
+      void ov.offsetWidth;
+      ov.classList.add('grow');
+      ov.style.clipPath = 'inset(0px 0px 0px 0px)';
+      // 1) the tile grows to fill the screen; 2) the case study swaps in underneath with
+      // its title exactly where the overlay's sits; 3) the overlay wipes up and off,
+      // uncovering the page from the bottom while the title stays put.
+      setTimeout(() => {
+        showCaseStudy(p);
+        document.body.classList.remove('pa-pushing');
+        fromEl.classList.remove('pa-picked');
+        const cs = document.getElementById('case-study-view');
+        cs.classList.remove('pa-arrive'); void cs.offsetWidth; cs.classList.add('pa-arrive');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          ov.classList.remove('grow');
+          ov.classList.add('done');
+          ov.style.clipPath = 'inset(0px 0px 100% 0px)';
+          setTimeout(() => { ov.remove(); cs.classList.remove('pa-arrive'); nav.classList.remove('pa-nav-push'); }, 1100);
+        }));
+      }, 640);
     }
 
     // ── Filters ───────────────────────────────────
     function buildFilters() {
+      const chips = document.getElementById('pa-filters');
+      if (chips) {
+        chips.innerHTML = FILTER_SLUGS.map(f => `<button type="button" class="pf-filter-btn pa-chip${f === activeFilter ? ' pf-active' : ''}" data-filter="${f}">${escHtml((FILTER_META[f] || { label: f }).label)}</button>`).join('');
+        chips.querySelectorAll('button').forEach(btn => btn.addEventListener('click', () => setActiveFilter(btn.dataset.filter)));
+      }
       const list = document.getElementById('pf-filter-list');
       if (!list) return;
       list.innerHTML = FILTER_SLUGS.map(f => {
@@ -3505,6 +3551,8 @@
       });
       const mob = document.getElementById('pf-mobile-select');
       if (mob) mob.value = filter;
+      const lbl = document.getElementById('pa-filter-label');
+      if (lbl) lbl.innerHTML = filter === 'all' ? 'Filter' : `Filter <span class="pa-filter-count">${escHtml(FILTER_META[filter]?.label || filter)}</span>`;
       if (pushUrl !== false) {
         const url = filter === 'all' ? '/experience/portfolio/' : '/experience/portfolio/' + filter;
         history.pushState(null, '', url);
@@ -3551,7 +3599,7 @@
         buildBento();
 
         // Hide cards while splash is visible so the pop-in is clean
-        document.querySelectorAll('#bento-grid .bento-card, #bento-grid .bento-highlight')
+        document.querySelectorAll('#bento-grid .pa-tile')
           .forEach(c => c.style.opacity = '0');
 
         const cfg = audienceConfig || defaultConfig;
@@ -3580,7 +3628,7 @@
               // Phase 4: after splash gone, stagger-pop cards
               setTimeout(() => {
                 if (splash) splash.remove();
-                const cards = document.querySelectorAll('#bento-grid .bento-card, #bento-grid .bento-highlight');
+                const cards = document.querySelectorAll('#bento-grid .pa-tile');
                 cards.forEach((card, i) => {
                   card.style.opacity = '';
                   card.style.animationDelay = Math.min(i * 55, 350) + 'ms';
@@ -3591,6 +3639,86 @@
           }, 750);
         });
       });
+    }
+
+    // ── Case-study scroll reveals (archive style) ──
+    var revealIO = null;
+    function stopReveal() { revealIO?.disconnect(); revealIO = null; }
+    // Of a theme's two colours, the one that reads best on a given background
+    function luminance(hex) {
+      const c = hex.replace('#', '').match(/../g).map(x => parseInt(x, 16) / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    }
+    function contrast(a, b) { const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); }
+    function bestOn(bg, t) { return contrast(bg, t.bg) >= contrast(bg, t.fg) ? t.bg : t.fg; }
+
+    function afterCaseStudy(project) {
+      stopReveal();
+      const root = document.getElementById('case-study-view');
+      const sprout = project.customLayout === 'sprout';
+      document.body.classList.toggle('pa-skin', !sprout);
+      document.body.classList.toggle('pa-standard', !project.customLayout);
+      const lead = root.querySelector('.cs-lead');
+      lead.hidden = !document.getElementById('cs-lead-text').textContent.trim();
+      // Skip the header image when the layout opens with the same picture
+      const heroSrc = new URL(document.getElementById('cs-hero-img').src, location.href).pathname;
+      const dupe = [...document.querySelectorAll('#cs-custom > div:first-child img, #cs-custom > section:first-child img')]
+        .some(img => new URL(img.src, location.href).pathname === heroSrc);
+      root.querySelector('.cs-hero-wrap').hidden = dupe;
+
+      // Colour blocks in a rhythm: black, the project's colour, paper (Sprout sets its own)
+      if (!sprout) {
+        root.querySelectorAll('.pa-tone').forEach(el => el.classList.remove('pa-tone', 'pa-black', 'pa-theme', 'pa-paper'));
+        const blocks = project.customLayout
+          ? [...document.querySelectorAll('#cs-custom > section')]
+          : [root.querySelector('.cs-body'), root.querySelector('.cs-showcase')].filter(el => el && el.style.display !== 'none');
+        let prev = 'pa-black', flip = 0;
+        blocks.forEach((el, i) => {
+          const c = el.classList;
+          let tone;
+          if (!project.customLayout) tone = c.contains('cs-showcase') ? 'pa-theme' : 'pa-paper';
+          else if (i === 0 && /-stats\b|-hero\b/.test(el.className)) tone = 'pa-black';
+          else if (c.contains('dark') || /-(voice|cta|video-section)\b/.test(el.className)) tone = prev === 'pa-black' ? 'pa-theme' : 'pa-black';
+          else { tone = ['pa-theme', 'pa-paper'][flip++ % 2]; if (tone === prev) tone = tone === 'pa-paper' ? 'pa-theme' : 'pa-paper'; }
+          c.add('pa-tone', tone);
+          prev = tone;
+        });
+      }
+
+      const secs = root.querySelectorAll('.cs-lead:not([hidden]), .cs-body.pa-tone, .cs-showcase.pa-tone, #cs-custom > section');
+      secs.forEach(sec => {
+        sec.classList.add('pa-sec');
+        const kids = sec.querySelectorAll(':scope > div > *, :scope > div > div > *, :scope > p, :scope > .cs-sprout-marquee-label');
+        let i = 0;
+        kids.forEach(k => { if (k.closest('.pa-a') || k.matches('[class*="lightbox"]')) return; k.classList.add('pa-a'); k.style.setProperty('--i', Math.min(i++, 8)); });
+      });
+      if (reducedMotion()) { secs.forEach(s => s.classList.add('in')); return; }
+      revealIO = new IntersectionObserver(entries => entries.forEach(en => {
+        if (!en.isIntersecting) return;
+        en.target.classList.add('in');
+        en.target.querySelectorAll('.cs-sprout-stat-num, .cs-sprout-tokens-stat, #cs-custom [class*="-stat-num"], #cs-custom [class*="-banner-num"]').forEach(countUpText);
+        revealIO?.unobserve(en.target);
+      }), { threshold: 0.08, rootMargin: '0px 0px -6% 0px' });
+      secs.forEach(s => revealIO.observe(s));
+    }
+    // "800k", "$1M+", "3× faster", "~60%": count the number, keep the rest
+    function countUpText(el) {
+      if (el.dataset.counted) return;
+      el.dataset.counted = '1';
+      const m = el.textContent.match(/^([^\d]*)(\d+(?:\.\d+)?)(.*)$/s);
+      if (!m) return;
+      const [, pre, num, post] = m;
+      if (/^(19|20)\d\d$/.test(num)) return;
+      const to = Number(num);
+      if (to < 2) return;
+      const t0 = performance.now() + 150, dur = 1100;
+      const tick = now => {
+        const k = Math.min(1, Math.max(0, (now - t0) / dur));
+        el.textContent = pre + Math.round(to * (1 - Math.pow(1 - k, 3))) + post;
+        if (k < 1) requestAnimationFrame(tick);
+      };
+      el.textContent = pre + '0' + post;
+      requestAnimationFrame(tick);
     }
 
     // ── Routing ──────────────────────────────────
@@ -3615,7 +3743,56 @@
     }
 
     function showGallery() {
+      const csView = document.getElementById('case-study-view');
+      const fromCase = csView.classList.contains('active');
+      const project = fromCase && projects.find(p => p.slug === currentSlug);
+      if (project && !reducedMotion() && !document.querySelector('.pa-push')) { pushOut(project); return; }
+      showGalleryNow(fromCase);
+    }
+
+    // The reverse of pushIn: the project's colour wipes down over the case study,
+    // the grid comes back underneath, and the colour shrinks back into its tile.
+    function pushOut(p) {
+      const t = projectTheme(p);
+      const nav = document.getElementById('navbar');
+      const ov = document.createElement('div');
+      ov.className = 'pa-push pa-out';
+      ov.style.cssText = themeVars(t);
+      ov.innerHTML = `<div class="pa-push-text"><span>${escHtml(CATEGORY_LABELS[p.industry] || p.company || '')}</span><b>${escHtml(p.title)}</b></div>`;
+      ov.style.clipPath = 'inset(0px 0px 100% 0px)';
+      document.body.appendChild(ov);
+      nav.style.setProperty('--pa-push-fg', t.fg);
+      nav.classList.add('pa-nav-push');
+      void ov.offsetWidth;
+      ov.style.clipPath = 'inset(0px 0px 0px 0px)';
+      setTimeout(() => {
+        showGalleryNow(true, true);
+        nav.style.setProperty('--pa-push-fg', '#fff');
+        const tile = document.querySelector(`#bento-grid .pa-tile[href$="/${p.slug}"]`);
+        const r = tile?.getBoundingClientRect();
+        const visible = r && r.bottom > 0 && r.top < innerHeight;
+        if (visible) tile.classList.add('pa-picked');
+        document.body.classList.add('pa-backin');
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          ov.classList.add('shrink');
+          ov.style.clipPath = visible
+            ? `inset(${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px)`
+            : 'inset(100% 0px 0px 0px)';
+          setTimeout(() => {
+            tile?.classList.remove('pa-picked');
+            ov.classList.add('gone');
+            nav.classList.remove('pa-nav-push');
+            document.body.classList.remove('pa-backin');
+            setTimeout(() => ov.remove(), 260);
+          }, 640);
+        }));
+      }, 460);
+    }
+
+    function showGalleryNow(fromCase, quiet) {
       currentSlug = null;
+      stopReveal();
+      document.body.classList.remove('pa-skin', 'pa-standard');
       stopSproutMcpTyper();
       document.body.classList.remove('cs-sprout-layout');
       document.body.classList.remove('cs-popquiz-layout');
@@ -3629,7 +3806,13 @@
       navbar.classList.remove('cs-mode');
       navbar.classList.add('gallery-mode');
 
-      window.scrollTo(0, 0);
+      window.scrollTo({ top: fromCase ? galleryScroll : 0, behavior: 'instant' });
+      if (fromCase && !quiet) {
+        document.body.classList.remove('pa-return');
+        void document.body.offsetWidth;
+        document.body.classList.add('pa-return');
+        setTimeout(() => document.body.classList.remove('pa-return'), 1200);
+      }
     }
 
     function getCookie(name) {
@@ -3648,8 +3831,21 @@
     // ── Case study ───────────────────────────────
     function showCaseStudy(project) {
       currentSlug = project.slug;
-      history.pushState(null, '', '/experience/portfolio/' + project.slug);
+      if (location.pathname.replace(/\/$/, '') !== '/experience/portfolio/' + project.slug) {
+        history.pushState(null, '', '/experience/portfolio/' + project.slug);
+      }
       trackView(project);
+      // Header and nav take the project's archive colours
+      const csTheme = projectTheme(project);
+      const csView = document.getElementById('case-study-view');
+      csView.style.cssText = themeVars(csTheme);
+      document.documentElement.style.setProperty('--pa-nav-fg', csTheme.fg);
+      csView.style.setProperty('--pa-acc-dark', bestOn('#0a0a0a', csTheme));
+      csView.style.setProperty('--pa-acc-light', bestOn('#f3ece0', csTheme));
+      csView.classList.remove('pa-enter');
+      void csView.offsetWidth;
+      if (!document.body.classList.contains('pa-pushing')) csView.classList.add('pa-enter');
+      setTimeout(() => afterCaseStudy(project), 0);
       document.getElementById('gallery-view').classList.remove('active');
       document.getElementById('case-study-view').classList.add('active');
       document.body.classList.remove('gallery-active');
@@ -3684,7 +3880,7 @@
         document.body.classList.add('cs-sprout-layout');
         document.body.classList.remove('cs-popquiz-layout');
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         startSproutMcpTyper();
         // Token savings modal
         const tokensOverlay = document.getElementById('cs-tokens-modal-overlay');
@@ -3707,7 +3903,7 @@
         document.body.classList.remove('cs-chekt-layout');
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'chekt') {
@@ -3721,7 +3917,7 @@
         document.body.classList.remove('cs-kb-layout');
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'kb') {
@@ -3735,7 +3931,7 @@
         document.body.classList.remove('cs-chekt-layout');
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'thrivent') {
@@ -3750,7 +3946,7 @@
         document.body.classList.remove('cs-kb-layout');
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'nc4') {
@@ -3762,7 +3958,7 @@
         ['cs-sprout-layout','cs-popquiz-layout','cs-chekt-layout','cs-kb-layout','cs-thrivent-layout','cs-assetrac-layout','cs-scorecard-layout'].forEach(c => document.body.classList.remove(c));
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'scorecard') {
@@ -3775,7 +3971,7 @@
         stopSproutMcpTyper();
         setTimeout(() => initScorecardInteractive(), 100);
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'uxsite') {
@@ -3788,7 +3984,7 @@
         stopSproutMcpTyper();
         setTimeout(() => initUxSiteParallax(), 100);
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       if (project.customLayout === 'assetrac') {
@@ -3804,7 +4000,7 @@
         document.body.classList.remove('cs-thrivent-layout');
         stopSproutMcpTyper();
         buildNextSection(projects.slice(projects.findIndex(p => p.slug === project.slug) + 1).find(p => !p.externalUrl) || null);
-        window.scrollTo(0, 0);
+        window.scrollTo({ top: 0, behavior: 'instant' });
         return;
       }
       document.body.classList.remove('cs-sprout-layout');
@@ -3973,8 +4169,9 @@
             </svg>Back to all projects</a></div>`;
         return;
       }
+      const nt = projectTheme(nextProject);
       el.innerHTML = `
-        <div class="cs-next" onclick="window.navigateToProject('${nextProject.slug}')">
+        <div class="cs-next" style="${themeVars(nt)}" onclick="window.pushToProject('${nextProject.slug}', this)">
           <div class="cs-next-bg" style="background-image:url('${nextProject.thumbnail}')"></div>
           <div class="cs-next-overlay"></div>
           <div class="cs-next-content">
@@ -3990,6 +4187,10 @@
     }
 
     // ── Navigation ────────────────────────────────
+    window.pushToProject = function(slug, el) {
+      const p = projects.find(x => x.slug === slug);
+      if (p) pushIn(p, el); else window.navigateToProject(slug);
+    };
     window.navigateToProject = function(slug) {
       history.pushState(null, '', '/experience/portfolio/' + slug);
       handleRoute();
@@ -3997,7 +4198,7 @@
 
     window.navigateTo = function(view) {
       if (view === 'gallery') {
-        const url = activeFilter === 'featured' ? '/experience/portfolio/' : '/experience/portfolio/' + activeFilter;
+        const url = ['all', 'featured'].includes(activeFilter) ? '/experience/portfolio/' : '/experience/portfolio/' + activeFilter;
         history.pushState(null, '', url);
         showGallery();
       }
@@ -4363,12 +4564,12 @@
         </div>
       </section>
 
-      <section class="cs-sprout-ai">
+      <section class="cs-sprout-ai pa-lime">
         <div class="cs-sprout-ai-bg"></div>
         <div class="cs-sprout-ai-inner">
           <div>
             <div class="cs-sprout-ai-eyebrow">AI-first overhaul</div>
-            <h2 class="cs-sprout-ai-title">The system is the assistant.</h2>
+            <h2 class="cs-sprout-ai-title">The system is the <span class="pa-hl"><span>assistant.</span></span></h2>
             <p class="cs-sprout-ai-text">We rebuilt Sprout to be <strong>AI-first</strong>. Components, descriptions, accessibility constraints, and brand rules are now machine-legible, so product teams can vibe-code surfaces and trust the UI underneath.</p>
             <p class="cs-sprout-ai-text">A from-scratch <strong>Sprout MCP server</strong> turns the system itself into the context that agents work from. Agents reach for the right component, query the right token, and ship Sprout-compliant interfaces by default. AI workflows aren't bolted on. Sprout is the source of truth they depend on.</p>
             <div class="cs-sprout-ai-pills">
@@ -4390,7 +4591,7 @@
       </section>
 
       <!-- Token savings callout -->
-      <section class="cs-sprout-tokens">
+      <section class="cs-sprout-tokens pa-black">
         <div class="cs-sprout-tokens-inner">
           <!-- Left: stat -->
           <div class="cs-sprout-tokens-left">
@@ -4456,7 +4657,7 @@
         </div>
       </div>
 
-      <section class="cs-sprout cs-sprout-section">
+      <section class="cs-sprout cs-sprout-section pa-paper">
         <div class="cs-sprout-inner">
           <div class="cs-sprout-eyebrow">Structure</div>
           <h2 class="cs-sprout-h2">Three layers, one system</h2>
@@ -4561,7 +4762,7 @@
         </div>
       </section>
 
-      <section class="cs-sprout cs-sprout-section alt">
+      <section class="cs-sprout cs-sprout-section alt pa-forest">
         <div class="cs-sprout-inner">
           <div class="cs-sprout-eyebrow">The ecosystem</div>
           <h2 class="cs-sprout-h2">Sprout is a platform, not a library</h2>
@@ -4654,7 +4855,7 @@
         </div>
       </section>
 
-      <section class="cs-sprout cs-sprout-section">
+      <section class="cs-sprout cs-sprout-section pa-forest">
         <div class="cs-sprout-inner">
           <div class="cs-sprout-eyebrow">Collaboration</div>
           <h2 class="cs-sprout-h2">Sprout is built with the company, not just for it</h2>
@@ -4685,7 +4886,7 @@
         </div>
       </section>
 
-      <section class="cs-sprout cs-sprout-section alt">
+      <section class="cs-sprout cs-sprout-section alt pa-black">
         <div class="cs-sprout-inner">
           <div class="cs-sprout-two">
             <div>
