@@ -14,7 +14,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://davidmccrindle.com/experience/">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
     html { scroll-behavior: smooth; }
@@ -75,254 +75,6 @@
     .mobile-menu-social { display: flex; gap: 24px; margin-top: 16px; }
     .mobile-menu-social a { color: #fff; display: flex; }
 
-    /* ── Hero ── */
-    .hero-outer {
-      position: relative;
-      overflow: hidden;
-      background: #000;
-    }
-    .hero {
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-      text-align: center;
-      padding: 106px 40px 300px;
-    }
-    .hero-intro {
-      font-size: 20px; font-weight: 700;
-      opacity: 0; transform: translateY(20px);
-      animation: fadeUp 0.8s 0.3s forwards;
-    }
-    .hero-title {
-      font-size: clamp(32px, 4vw, 58px);
-      font-weight: 700; line-height: 1.05;
-      max-width: 1200px; margin: 6px auto 16px; white-space: nowrap;
-      opacity: 0; transform: translateY(20px);
-      animation: fadeUp 0.8s 0.6s forwards;
-    }
-    .hero-subtitle {
-      font-size: 20px; font-weight: 700;
-      margin-bottom: 20px;
-      opacity: 0; transform: translateY(20px);
-      animation: fadeUp 0.8s 0.9s forwards;
-    }
-    .hero-gate {
-      display: flex; align-items: center; gap: 8px;
-      opacity: 0; transform: translateY(20px);
-      animation: fadeUp 0.8s 1.1s forwards;
-      margin-bottom: 32px;
-    }
-    .hero-gate-input {
-      height: 48px; width: 250px;
-      background: #fff; border: 1px solid #a1a1a1; border-radius: 8px;
-      padding: 0 16px; font-size: 16px; font-family: 'Inter', sans-serif;
-      color: #111; outline: none;
-      transition: border-color 0.2s;
-    }
-    .hero-gate-input::placeholder { color: #888; }
-    .hero-gate-input:focus { border-color: #555; }
-    .hero-gate-btn {
-      height: 48px; padding: 0 20px;
-      background: rgba(255,0,217,0.85); border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      transition: background 0.2s;
-    }
-    .hero-gate-btn:hover { background: rgba(255,0,217,1); }
-    .hero-gate-hint {
-      font-size: 13px; color: rgba(255,255,255,0.35);
-      margin-top: 6px; font-style: italic;
-      transition: color 0.4s ease;
-    }
-    .hero-gate-hint.revealed { color: #fff; font-style: normal; }
-
-    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-    /* ── Image marquee ── */
-    .marquee-wrap {
-      width: 100vw; overflow: hidden;
-      position: absolute; bottom: -60px; left: 0;
-      opacity: 0; animation: fadeUp 1s 1.3s forwards;
-      pointer-events: none;
-    }
-    .marquee-track {
-      display: flex; gap: 16px;
-      width: max-content;
-      will-change: transform;
-    }
-    .marquee-img {
-      flex-shrink: 0; height: 320px; width: auto;
-      border-radius: 12px; object-fit: cover;
-      display: block;
-    }
-
-    /* ── White content ── */
-    .content-wrap { background: #fff; color: #111; position: relative; z-index: 2; }
-    .grid-container { max-width: 1280px; margin: 0 auto; padding: 0 40px; }
-
-    /* ── Fade-up ── */
-    .fade-up {
-      opacity: 0; transform: translateY(28px);
-      transition: opacity 0.65s ease, transform 0.65s ease;
-    }
-    .fade-up.visible { opacity: 1; transform: translateY(0); }
-    .fade-up.d1 { transition-delay: 0.1s; }
-    .fade-up.d2 { transition-delay: 0.2s; }
-    .fade-up.d3 { transition-delay: 0.3s; }
-    .fade-up.d4 { transition-delay: 0.4s; }
-    .fade-up.d5 { transition-delay: 0.5s; }
-
-    /* ── Pillars section (6 text blocks) ── */
-    .pillars-section { padding: 100px 0 80px; }
-    .pillars-grid {
-      display: flex; flex-wrap: wrap; gap: 40px;
-    }
-    .pillar {
-      flex: 0 0 calc(33.333% - 28px);
-      min-width: 260px;
-    }
-    .pillar-title {
-      font-size: 22px; font-weight: 700;
-      margin-bottom: 10px; color: #111;
-    }
-    .pillar-body {
-      font-size: 15px; line-height: 1.75; color: #555;
-    }
-
-    /* ── Feature card ── */
-    .feature-section { padding: 0 0 80px; }
-    .feature-card {
-      background: #111; border-radius: 32px;
-      padding: 56px 64px; min-height: 380px;
-      display: flex; align-items: center;
-      gap: 40px; position: relative; overflow: hidden;
-    }
-    .feature-content {
-      flex: 0 0 540px; position: relative; z-index: 1;
-    }
-    .feature-eyebrow {
-      font-size: 18px; font-weight: 700; color: rgba(255,255,255,0.65);
-      margin-bottom: 8px;
-    }
-    .feature-heading {
-      font-size: clamp(36px, 4vw, 56px); font-weight: 700;
-      color: #fff; line-height: 1.1; margin-bottom: 20px;
-    }
-    .feature-body {
-      font-size: 16px; line-height: 1.75;
-      color: rgba(255,255,255,0.7);
-    }
-    .feature-img {
-      position: absolute; right: 40px; top: 24px;
-      width: 400px; height: 340px; pointer-events: none;
-    }
-    .feature-img img { width: 100%; height: 100%; object-fit: contain; }
-
-    /* ── Domains ticker ── */
-    .domains {
-      padding: 56px 0;
-      border-top: 1px solid #e5e5e5;
-      border-bottom: 1px solid #e5e5e5;
-      overflow: hidden;
-    }
-    .domains-track {
-      display: flex; gap: 48px;
-      width: max-content;
-      animation: domainScroll 22s linear infinite;
-    }
-    @keyframes domainScroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-    .domain-word {
-      font-size: clamp(28px, 3.5vw, 48px);
-      font-weight: 700; white-space: nowrap;
-      color: rgba(0,0,0,0.08); transition: color 0.3s;
-    }
-    .domain-word:hover { color: rgba(0,0,0,0.25); }
-    .domain-sep { font-size: clamp(28px, 3.5vw, 48px); color: rgba(0,0,0,0.08); }
-
-    /* ── Experience section ── */
-    .experience { padding: 80px 0 100px; }
-    .exp-header { margin-bottom: 64px; }
-    .exp-header h2 {
-      font-size: 13px; font-weight: 700;
-      letter-spacing: 0.15em; text-transform: uppercase;
-      color: #999; margin-bottom: 12px;
-    }
-    .exp-header p {
-      font-size: clamp(28px, 3.5vw, 44px);
-      font-weight: 700; line-height: 1.2; color: #111;
-    }
-
-    /* Timeline */
-    .timeline { position: relative; padding-left: 48px; }
-    .timeline::before {
-      content: ''; position: absolute;
-      left: 7px; top: 0; bottom: 0; width: 2px;
-      background: #e5e5e5;
-    }
-    .tl-item {
-      position: relative; margin-bottom: 72px;
-      opacity: 0; transform: translateY(40px);
-      transition: opacity 0.7s ease, transform 0.7s ease;
-    }
-    .tl-item.visible { opacity: 1; transform: translateY(0); }
-    .tl-item::before {
-      content: ''; position: absolute;
-      left: -48px; top: 8px;
-      width: 16px; height: 16px; border-radius: 50%;
-      background: #fff; border: 2px solid #ccc;
-      transition: border-color 0.4s, box-shadow 0.4s;
-    }
-    .tl-item.visible::before {
-      border-color: #111;
-      box-shadow: 0 0 0 4px rgba(0,0,0,0.06);
-    }
-    .tl-dates {
-      font-size: 13px; font-weight: 600;
-      letter-spacing: 0.1em; text-transform: uppercase;
-      color: #999; margin-bottom: 8px;
-    }
-    .tl-company {
-      font-size: clamp(28px, 3vw, 40px);
-      font-weight: 700; line-height: 1.2;
-      color: #111; margin-bottom: 4px;
-    }
-    .tl-role {
-      font-size: 18px; font-weight: 500;
-      color: #666; margin-bottom: 20px;
-    }
-    .tl-highlights { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
-    .tl-tag {
-      font-size: 13px; font-weight: 600;
-      padding: 6px 14px; border-radius: 20px;
-      background: #f5f5f5; border: 1px solid #e5e5e5;
-      color: #555; transition: background 0.2s, border-color 0.2s;
-    }
-    .tl-tag:hover { background: #eee; border-color: #ccc; }
-    .tl-desc { font-size: 16px; line-height: 1.7; color: #666; max-width: 700px; }
-
-    /* ── Footer ── */
-    .site-footer {
-      background: #fff; color: #111;
-      padding: 32px 40px; border-top: 1px solid #e5e5e5;
-    }
-    .footer-inner {
-      max-width: 1280px; margin: 0 auto;
-      display: flex; align-items: center;
-      justify-content: space-between; gap: 24px; flex-wrap: wrap;
-    }
-    .footer-copy { font-size: 14px; color: #888; }
-    .footer-right { display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
-    .footer-links { display: flex; gap: 32px; }
-    .footer-links a { font-size: 15px; color: #555; transition: color 0.2s; }
-    .footer-links a:hover { color: #111; }
-    .footer-social { display: flex; gap: 16px; align-items: center; }
-    .footer-social a { color: #111; display: flex; transition: opacity 0.2s; }
-    .footer-social a:hover { opacity: 0.45; }
-
     /* ── Jurassic Park wrong-password overlay ── */
     #jp-overlay {
       display: none; position: fixed; inset: 0; z-index: 9999;
@@ -353,143 +105,138 @@
     .ticker-spacer { display: inline-block; width: 80px; flex-shrink: 0; }
     .bottom-ticker-text { padding-right: 0; }
 
-    /* ── Mobile ── */
+
+    /* ══ Experience: Live Archive / portfolio language ══ */
+    :root {
+      --x-ease: cubic-bezier(0.65, 0, 0.15, 1); --x-out: cubic-bezier(0.16, 1, 0.3, 1);
+      --x-lime: #c6ff3d; --x-lime-ink: #0b2a00; --x-paper: #f3ece0; --x-ink: #10240f;
+      --x-gut: clamp(24px, 4vw, 64px); --x-edge: calc(max(0px, (100vw - 1400px) / 2) + var(--x-gut));
+    }
+    body { padding-bottom: 28px; }
+    .xp-k { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; }
+    @keyframes xUp { from { opacity: 0; translate: 0 34px; } to { opacity: 1; translate: 0 0; } }
+    .xp-in { animation: xUp 0.8s var(--d, 0s) var(--x-out) both; }
+    .xp-r { opacity: 0; }
+    .xp-r.in { animation: xUp 0.8s var(--d, 0s) var(--x-out) both; }
+
+    /* Hero */
+    .xp-hero { background: #000; color: #fff; padding: 128px 0 0; overflow: hidden; }
+    .xp-hero-inner { padding: 0 var(--x-edge); }
+    .xp-title {
+      margin: 14px 0 28px; max-width: none;
+      font-size: clamp(46px, 5.5vw, 104px); font-weight: 800; line-height: 0.96; letter-spacing: -0.035em; text-transform: uppercase;
+    }
+    .xp-title > span { display: block; }
+    /* Lime highlight wipes across every line at once */
+    .xp-hl > span {
+      padding: 0 0.08em; color: var(--x-lime-ink);
+      background: linear-gradient(var(--x-lime), var(--x-lime)) no-repeat 0 0 / 100% 100%;
+      -webkit-box-decoration-break: clone; box-decoration-break: clone;
+      animation: xHl 0.9s 0.6s var(--x-ease) both;
+    }
+    @keyframes xHl { from { background-size: 0% 100%; color: #fff; } 45% { color: #fff; } to { background-size: 100% 100%; color: var(--x-lime-ink); } }
+    .xp-hero-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px 64px; flex-wrap: wrap; }
+    .xp-sub { max-width: 30em; font-size: clamp(18px, 1.5vw, 24px); font-weight: 600; line-height: 1.35; opacity: 0.88; }
+    .hero-gate { display: flex; align-items: stretch; }
+    .hero-gate-input {
+      height: 56px; width: 280px; padding: 0 18px; border: 0; border-radius: 0; outline: none;
+      background: #fff; color: #000; font: 700 16px 'Inter', sans-serif;
+    }
+    .hero-gate-input::placeholder { color: #777; font-weight: 600; }
+    .hero-gate-input:focus { box-shadow: inset 0 0 0 3px var(--x-lime); }
+    .hero-gate-btn {
+      display: inline-flex; align-items: center; gap: 10px; height: 56px; padding: 0 20px; border-radius: 0;
+      background: var(--x-lime); color: var(--x-lime-ink); font: 800 13px 'Inter', sans-serif; letter-spacing: 0.06em; text-transform: uppercase;
+      transition: background 0.2s;
+    }
+    .hero-gate-btn:hover { background: #fff; }
+    .hero-gate-btn svg { stroke: currentColor; }
+    .hero-gate-hint { margin-top: 12px; font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.45); transition: color 0.4s; }
+    .hero-gate-hint.revealed { color: #fff; }
+    .hero-gate-hint a { color: var(--x-lime) !important; }
+    .marquee-wrap { margin-top: 44px; overflow: hidden; pointer-events: none; }
+    .marquee-track { display: flex; gap: 10px; width: max-content; will-change: transform; }
+    .marquee-img { flex-shrink: 0; display: block; height: 340px; width: auto; border-radius: 0 !important; object-fit: cover; }
+
+    /* Logos: paper block, heading left, grid right */
+    .xp-logos { background: var(--x-paper); color: var(--x-ink); padding: 112px var(--x-edge); }
+    .xp-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px 64px; align-items: start; }
+    .xp-h2 { margin-top: 14px; max-width: 12ch; font-size: clamp(40px, 4.6vw, 86px); font-weight: 800; line-height: 0.95; letter-spacing: -0.03em; text-transform: uppercase; }
+    .xp-lede { margin-top: 28px; max-width: 34em; font-size: clamp(17px, 1.3vw, 20px); font-weight: 500; line-height: 1.55; opacity: 0.88; }
+    .logos-grid { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 2px solid currentColor; }
+    .logo-item {
+      position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9;
+      border-bottom: 1px solid rgba(16,36,15,0.18); border-right: 1px solid rgba(16,36,15,0.18);
+      transition: background 0.35s var(--x-out);
+    }
+    .logo-item:nth-child(3n) { border-right: 0; }
+    .logo-item img { width: var(--w, 58%); max-width: 170px; height: 50%; object-fit: contain; filter: grayscale(1) contrast(1.4); mix-blend-mode: multiply; opacity: 0.85; transition: opacity 0.35s, scale 0.45s var(--x-out); }
+    .logo-item:hover { background: var(--x-lime); }
+    .logo-item:hover img { opacity: 1; scale: 1.06; }
+
+    /* Resume: rows that fill with a colour pair */
+    .xp-resume { background: #0a0a0a; color: #fff; padding: 112px 0 40px; }
+    .xp-resume-head { padding: 0 var(--x-edge) 56px; }
+    .xp-resume-head .xp-h2 { max-width: 16ch; }
+    .xp-job {
+      position: relative; isolation: isolate;
+      display: grid; grid-template-columns: 200px minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px 48px; align-items: start;
+      padding: 40px var(--x-edge); border-top: 1px solid rgba(255,255,255,0.16);
+      transition: color 0.35s var(--x-out);
+    }
+    .xp-job:last-child { border-bottom: 1px solid rgba(255,255,255,0.16); }
+    .xp-job::before {
+      content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg);
+      clip-path: inset(100% 0 0 0); transition: clip-path 0.5s var(--x-ease);
+    }
+    .xp-job:hover { color: var(--fg); }
+    .xp-job:hover::before { clip-path: inset(0 0 0 0); }
+    .xp-job-dates { padding-top: 10px; }
+    .xp-job-co { font-size: clamp(34px, 3.8vw, 68px); font-weight: 800; line-height: 0.92; letter-spacing: -0.03em; text-transform: uppercase; overflow-wrap: break-word; }
+    .xp-job-role { margin-top: 12px; font-size: 17px; font-weight: 700; opacity: 0.85; }
+    .xp-job-desc { font-size: 16px; line-height: 1.6; opacity: 0.85; }
+    .xp-job-desc a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+    .xp-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 18px; }
+    .xp-tag { padding: 8px 11px; background: rgba(255,255,255,0.08); font-size: 11px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; transition: background 0.35s; }
+    .xp-job:hover .xp-tag { background: color-mix(in srgb, var(--fg) 14%, transparent); }
+
+    /* Footer */
+    .site-footer { background: #0a0a0a; color: #fff; padding: 40px var(--x-edge) 48px; }
+    .footer-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .footer-copy { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; }
+    .footer-right { display: flex; align-items: center; gap: 40px; flex-wrap: wrap; }
+    .footer-links { display: flex; gap: 28px; }
+    .footer-links a { font-size: 13px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.8; transition: opacity 0.2s; }
+    .footer-links a:hover { opacity: 1; }
+    .footer-social { display: flex; gap: 16px; }
+    .footer-social a { display: flex; color: #fff; opacity: 0.8; }
+    .footer-social a:hover { opacity: 1; }
+
     @media (max-width: 900px) {
       .hamburger { display: flex; }
       .nav-links, .nav-social { display: none; }
       #navbar { padding: 16px 20px; height: 60px; justify-content: space-between; }
       .nav-logo { width: 36px; height: 36px; }
-
-      .hero { padding: 60px 24px 220px; }
-      .hero-title { font-size: clamp(28px, 7vw, 42px); white-space: normal; max-width: 100%; }
-      .hero-intro { font-size: 15px; }
-      .hero-subtitle { font-size: 15px; margin-bottom: 28px; }
-      .hero-gate { flex-wrap: wrap; justify-content: center; }
-      .hero-gate-input { width: 200px; }
-      .marquee-img { height: 200px; }
-      .marquee-wrap { bottom: -40px; }
-
-      .grid-container { padding: 0 20px; }
-      .pillars-section { padding: 64px 0 48px; }
-      .pillar { flex: 0 0 100%; }
-      .feature-card { padding: 40px 24px; flex-direction: column; min-height: auto; }
-      .feature-content { flex: none; }
-      .feature-img { position: static; width: 100%; height: 220px; margin-top: 24px; }
-
-      .experience { padding: 60px 0 80px; }
-      .timeline { padding-left: 36px; }
-      .tl-item::before { left: -36px; }
-      .tl-company { font-size: 28px; }
-      .tl-role { font-size: 16px; }
-
-      .site-footer { padding: 24px 20px; }
-      .footer-links { gap: 20px; }
+      .xp-hero { padding-top: 96px; }
+      .xp-title { font-size: clamp(38px, 11vw, 64px); }
+      .xp-hero-row > div:last-child { width: 100%; }
+      .hero-gate { width: 100%; }
+      .hero-gate-input { flex: 1; width: auto; min-width: 0; }
+      .marquee-wrap { margin-top: 36px; }
+      .marquee-img { height: 210px; }
+      .xp-logos { padding: 72px 20px; }
+      .xp-split { grid-template-columns: 1fr; }
+      .xp-resume { padding-top: 72px; }
+      .xp-resume-head { padding: 0 20px 40px; }
+      .xp-job { grid-template-columns: 1fr; gap: 10px; padding: 32px 20px; }
+      .xp-job-dates { padding-top: 0; }
+      .xp-job-desc { margin-top: 8px; }
+      .site-footer { padding: 32px 20px 40px; }
     }
-
-    @media (max-width: 600px) {
-      .footer-right { flex-direction: column; align-items: flex-start; gap: 16px; }
-      .footer-links { flex-wrap: wrap; gap: 16px; }
+    @media (prefers-reduced-motion: reduce) {
+      .xp-in, .xp-r.in, .xp-hl > span { animation: none !important; }
+      .xp-r { opacity: 1; }
     }
-
-    /* ── Industries Strip ── */
-    .ind-strip-section {
-      padding: 56px 0 0;
-    }
-    .ind-strip-inner {
-      max-width: 1280px; margin: 0 auto; padding: 0 40px;
-      display: flex; flex-direction: column; align-items: center;
-    }
-    .ind-strip-label {
-      font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
-      color: #111; margin-bottom: 20px; text-align: center;
-    }
-    .ind-strip {
-      display: flex; gap: 8px; justify-content: center;
-      flex-wrap: wrap; overflow-x: auto; scrollbar-width: none;
-      padding-bottom: 24px;
-    }
-    .ind-strip::-webkit-scrollbar { display: none; }
-    .ind-pill {
-      display: inline-flex; align-items: center;
-      height: 80px; min-width: 80px; max-width: 80px;
-      padding: 0 24px;
-      border: 1.5px solid rgba(0,0,0,0.15);
-      border-radius: 14px;
-      background: transparent; color: #111;
-      cursor: default; flex-shrink: 0;
-      overflow: hidden; white-space: nowrap;
-      transition: max-width 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  padding 0.45s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  border-color 0.3s ease, background 0.3s ease, color 0.3s ease;
-    }
-    .ind-pill:hover { max-width: 320px; padding: 0 20px; border-color: #111; background: #111; color: #fff; }
-    .ind-icon {
-      width: 32px; height: 32px; flex-shrink: 0;
-      fill: none; stroke: currentColor;
-      stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round;
-    }
-    .ind-text {
-      font-size: 13px; font-weight: 600; letter-spacing: -0.01em;
-      max-width: 0; opacity: 0; overflow: hidden;
-      white-space: nowrap; margin-left: 0;
-      transition: max-width 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-                  opacity 0.2s ease, margin-left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-    }
-    .ind-pill:hover .ind-text { max-width: 240px; opacity: 1; margin-left: 10px; }
-    @media (max-width: 768px) {
-      .ind-text { display: none !important; }
-      .ind-pill:hover { max-width: 56px; padding: 0 12px; background: transparent; border-color: rgba(0,0,0,0.15); color: #111; }
-      .ind-strip-inner { padding: 0 20px; }
-      .ind-strip { padding-bottom: 16px; }
-      .ind-pill { height: 56px; min-width: 56px; max-width: 56px; padding: 0 12px; border-radius: 10px; }
-      .ind-icon { width: 28px; height: 28px; }
-    }
-
-    /* ── Logo Grid (replaces domains ticker) ── */
-    .logos-section {
-      padding: 56px 0;
-      border-top: 1px solid #e5e5e5;
-      border-bottom: 1px solid #e5e5e5;
-    }
-    .logos-inner {
-      max-width: 1100px; margin: 0 auto; padding: 0 40px;
-    }
-    .logos-grid {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 40px 48px;
-      align-items: center;
-      justify-items: center;
-    }
-    .logo-item {
-      display: flex; align-items: center; justify-content: center;
-      opacity: 0.3; transition: opacity 0.25s ease;
-    }
-    .logo-item:hover { opacity: 0.75; }
-    .logo-item img {
-      width: 100%; max-width: 130px; height: 80%;
-      object-fit: contain; filter: grayscale(1);
-    }
-    @media (max-width: 768px) {
-      .logos-grid { grid-template-columns: repeat(3, 1fr); gap: 28px 32px; }
-      .logos-inner { padding: 0 20px; }
-      .logo-item img { max-width: 90px; height: 36px; }
-    }
-
-    /* ── Dark experience section ── */
-    .experience { background: #0a0a0a; }
-    .experience .exp-header h2 { color: rgba(255,255,255,0.35); }
-    .experience .exp-header p { color: #fff; }
-    .experience .timeline::before { background: rgba(255,255,255,0.1); }
-    .experience .tl-item::before { background: #0a0a0a; border-color: rgba(255,255,255,0.2); }
-    .experience .tl-item.visible::before { border-color: rgba(255,255,255,0.55); box-shadow: 0 0 0 4px rgba(255,255,255,0.06); }
-    .experience .tl-dates { color: rgba(255,255,255,0.35); }
-    .experience .tl-company { color: #fff; }
-    .experience .tl-role { color: rgba(255,255,255,0.5); }
-    .experience .tl-tag { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.1); color: rgba(255,255,255,0.5); }
-    .experience .tl-tag:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.2); }
-    .experience .tl-desc { color: rgba(255,255,255,0.5); }
-    .experience .tl-desc a { color: rgba(255,255,255,0.7) !important; }
   </style>
   <link rel="stylesheet" href="/css/site-nav.css">
 </head>
@@ -538,127 +285,41 @@
   </div>
 
   <!-- ═══ HERO ═══ -->
-  <div class="hero-outer">
-    <section class="hero">
-      <p class="hero-intro">Hi, I'm David.</p>
-      <h1 class="hero-title">Apps, agents, voice, hardware.<br>The system has to work everywhere.</h1>
-      <p class="hero-subtitle">I build AI-native design platforms and the teams that ship them.</p>
-
-      <div class="hero-gate" id="gate-wrap">
-        <input type="password" class="hero-gate-input" id="gate-input" placeholder="See the cool stuff" autocomplete="new-password">
-        <button class="hero-gate-btn" onclick="handleGateSubmit()" aria-label="Unlock">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="3" y="11" width="18" height="11" rx="2"/>
-            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-          </svg>
-        </button>
+  <main class="xp">
+  <section class="xp-hero">
+    <div class="xp-hero-inner">
+      <p class="xp-k xp-in" style="--d:0.1s">Hi, I'm David</p>
+      <h1 class="xp-title">
+        <span class="xp-in" style="--d:0.2s">I lead design teams.</span>
+        <span class="xp-hl xp-in" style="--d:0.35s"><span>I build things too.</span></span>
+      </h1>
+      <div class="xp-hero-row">
+        <p class="xp-sub xp-in" style="--d:0.5s">I build AI-native design platforms and the teams that ship them.</p>
+        <div class="xp-in" style="--d:0.6s">
+          <div class="hero-gate" id="gate-wrap">
+            <input type="password" class="hero-gate-input" id="gate-input" placeholder="Enter password" autocomplete="new-password" aria-label="Portfolio password">
+            <button class="hero-gate-btn" onclick="handleGateSubmit()" aria-label="Unlock"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Unlock</span></button>
+          </div>
+          <p class="hero-gate-hint" id="gate-hint">psst, it's ok if you get the wrong password 😉</p>
+        </div>
       </div>
-      <p class="hero-gate-hint" id="gate-hint">psst, it's ok if you get the wrong password 😉</p>
-    </section>
-
-    <!-- Image marquee — populated by JS, sits at the bottom of the hero, clipped by hero-outer -->
-    <div class="marquee-wrap">
+    </div>
+    <!-- Image marquee — populated by JS -->
+    <div class="marquee-wrap xp-in" style="--d:0.8s">
       <div class="marquee-track" id="marquee-track"></div>
     </div>
-  </div>
+  </section>
 
-  <!-- ═══ WHITE CONTENT ═══ -->
-  <div class="content-wrap">
-
-    <!-- ── Industries Strip ── -->
-    <section class="ind-strip-section">
-      <div class="ind-strip-inner">
-        <p class="ind-strip-label">Industries and Areas of Focus</p>
-        <div class="ind-strip" role="list" aria-label="Industries and areas of focus">
-          <div class="ind-pill" role="listitem" aria-label="Food &amp; Agriculture">
-            <svg class="ind-icon" viewBox="0 0 24 24"><path d="M12 22V12"/><path d="M12 12c0-4 3.5-7 7-8-1 4-4 7-7 8z"/><path d="M12 12c0-4-3.5-7-7-8 1 4 4 7 7 8z"/><path d="M8.5 19c1-1.5 2-2.5 3.5-2"/></svg>
-            <span class="ind-text">Food &amp; Agriculture</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Consumer Technology &amp; IoT">
-            <svg class="ind-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><path d="M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M19.07 4.93l-2.83 2.83M7.76 16.24l-2.83 2.83"/></svg>
-            <span class="ind-text">Consumer Technology &amp; IoT</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Design Systems">
-            <svg class="ind-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 16l3-8 3 8"/><path d="M10.5 12.5h3"/></svg>
-            <span class="ind-text">Design Systems</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Media &amp; Entertainment">
-            <svg class="ind-icon" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0118 0v6"/><path d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3z"/><path d="M3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
-            <span class="ind-text">Media &amp; Entertainment</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Commerce &amp; Payments">
-            <svg class="ind-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-            <span class="ind-text">Commerce &amp; Payments</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Enterprise SaaS Platforms">
-            <svg class="ind-icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M17.5 14v6M14.5 17h6"/></svg>
-            <span class="ind-text">Enterprise SaaS Platforms</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Retail &amp; Physical-Digital Experiences">
-            <svg class="ind-icon" viewBox="0 0 24 24"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-            <span class="ind-text">Retail &amp; Physical-Digital Experiences</span>
-          </div>
-          <div class="ind-pill" role="listitem" aria-label="Security">
-            <svg class="ind-icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            <span class="ind-text">Security</span>
-          </div>
-        </div>
+  <!-- ═══ LOGOS ═══ -->
+  <section class="xp-logos">
+    <div class="xp-split">
+      <div class="xp-r">
+        <p class="xp-k">20+ years, a lot of logos</p>
+        <h2 class="xp-h2">Teams I've designed with</h2>
+        <p class="xp-lede">Some of these I worked for, others were clients. I've built fan communities for Universal, run a Best Buy campaign down to the photoshoot, and led consumer UX at Samsung SmartThings. Now I lead UX at Cargill, where the work runs from restaurant kitchens to trading desks. The industries keep changing. I like that part.</p>
       </div>
-    </section>
-
-    <!-- 1. SIX PILLARS -->
-    <section class="pillars-section">
-      <div class="grid-container">
-        <div class="pillars-grid">
-          <div class="pillar fade-up">
-            <h3 class="pillar-title">Systems Builder</h3>
-            <p class="pillar-body">I love turning chaos into systems. Whether it's a design system, UX practice, or product framework, I build the foundations that let teams move faster and create consistently great experiences. Good systems disappear into the background and make great products inevitable.</p>
-          </div>
-          <div class="pillar fade-up d1">
-            <h3 class="pillar-title">Product Instigator</h3>
-            <p class="pillar-body">Some of my favorite work starts with a sketch, a question, or a "what if we tried…". I thrive in zero-to-one environments where ideas need shaping, momentum needs building, and teams need someone willing to push the first domino.</p>
-          </div>
-          <div class="pillar fade-up d2">
-            <h3 class="pillar-title">Craft Maximalist</h3>
-            <p class="pillar-body">I care deeply about the details. Good design isn't just usable — it feels intentional, balanced, and well-made. Typography, interaction, layout, rhythm — when the craft is right, people trust the product before they even know why.</p>
-          </div>
-          <div class="pillar fade-up d3">
-            <h3 class="pillar-title">AI-Tinkerer</h3>
-            <p class="pillar-body">I'm fascinated by how AI is reshaping how we design and build software. From prompt-to-prototype workflows to automated design system compliance, I'm constantly experimenting with how new tools can accelerate creativity and reduce friction between idea and product.</p>
-          </div>
-          <div class="pillar fade-up d4">
-            <h3 class="pillar-title">Team Multiplier</h3>
-            <p class="pillar-body">Great products rarely come from lone geniuses. My favorite role is creating environments where designers, engineers, and product leaders can do their best work together. When the team gets stronger, the product always follows.</p>
-          </div>
-          <div class="pillar fade-up d5">
-            <h3 class="pillar-title">Curious Maker</h3>
-            <p class="pillar-body">The best product ideas rarely come from product meetings. Music, technology, culture, side projects, weird experiments — curiosity feeds creativity. I try to stay endlessly interested in how things work and how they could work better.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 2. FEATURE CARD -->
-    <section class="feature-section">
-      <div class="grid-container">
-        <div class="feature-card fade-up">
-          <div class="feature-content">
-            <div class="feature-eyebrow">Different industries</div>
-            <h2 class="feature-heading">Same product obsession</h2>
-            <p class="feature-body">Food and agriculture. Finance. Technology. Retail. Entertainment. Different industries, different constraints, different users — but the mission is always the same: build products that make complicated things feel simple. Working across these environments has sharpened my ability to quickly understand complex systems and design experiences that work in the real world.</p>
-          </div>
-          <div class="feature-img">
-            <img src="https://www.figma.com/api/mcp/asset/42856b1b-4bfb-4df8-a009-d55924f642de" alt="Product work across industries">
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. LOGO GRID -->
-    <section class="logos-section">
-      <div class="logos-inner">
-        <div class="logos-grid">
-          <div class="logo-item"><img src="/img/logos/samsung.svg" alt="Samsung"></div>
+      <div class="logos-grid xp-r" style="--d:0.1s">
+          <div class="logo-item"><img style="--w:78%" src="/img/logos/samsung.svg" alt="Samsung"></div>
           <div class="logo-item"><img src="/img/logos/3m.svg" alt="3M"></div>
           <div class="logo-item"><img src="/img/logos/bestbuy.svg" alt="Best Buy"></div>
           <div class="logo-item"><img src="/img/logos/cocacola.svg" alt="Coca-Cola"></div>
@@ -666,98 +327,50 @@
           <div class="logo-item"><img src="/img/logos/unisys.svg" alt="Unisys"></div>
           <div class="logo-item"><img src="/img/logos/tmobile.svg" alt="T-Mobile"></div>
           <div class="logo-item"><img src="/img/logos/univeral.svg" alt="Universal"></div>
-          <div class="logo-item"><img src="/img/logos/xcel.svg" alt="Xcel Energy"></div>
-        </div>
+          <div class="logo-item"><img style="--w:80%" src="/img/logos/xcel.svg" alt="Xcel Energy"></div>
       </div>
-    </section>
+    </div>
+  </section>
 
-    <!-- 4. EXPERIENCE TIMELINE -->
-    <section class="experience">
-      <div class="grid-container">
-        <div class="exp-header fade-up">
-          <h2>Experience</h2>
-          <p>20+ years of shaping digital products at scale</p>
-        </div>
-
-        <div class="timeline">
-          <div class="tl-item">
-            <div class="tl-dates">2021 &mdash; Present</div>
-            <h3 class="tl-company">Cargill</h3>
-            <p class="tl-role">Director, UX Center of Excellence</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">Design Systems</span>
-              <span class="tl-tag">Experience Vision</span>
-              <span class="tl-tag">Enterprise Scale</span>
-              <span class="tl-tag">Figma</span>
-            </div>
-            <p class="tl-desc">Leading end-to-end experience design across complex digital ecosystems. Driving strategy, governance, and adoption of an enterprise design system enabling consistent experiences across hundreds of products and teams.</p>
-          </div>
-
-          <div class="tl-item">
-            <div class="tl-dates">2020 &mdash; 2021</div>
-            <h3 class="tl-company">Sleep Number</h3>
-            <p class="tl-role">Senior Manager, Product UI/UX Design</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">Connected Ecosystem</span>
-              <span class="tl-tag">Mobile Apps</span>
-              <span class="tl-tag">Hardware UI</span>
-            </div>
-            <p class="tl-desc">Owned experience design across a connected ecosystem of mobile apps, web platforms, hardware interfaces, and internal tooling. Defined interaction patterns and visual language across multiple digital surfaces.</p>
-          </div>
-
-          <div class="tl-item">
-            <div class="tl-dates">2016 &mdash; 2020</div>
-            <h3 class="tl-company">Solution Design Group</h3>
-            <p class="tl-role">Consultant, UX Design Director</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">Enterprise Consulting</span>
-              <span class="tl-tag">Financial Services</span>
-              <span class="tl-tag">Healthcare</span>
-              <span class="tl-tag">Design Systems</span>
-            </div>
-            <p class="tl-desc">Principal design consultant shaping experience vision and guiding complex products from concept through launch for clients including Thrivent and Cargill. Led creation of enterprise design systems across large product portfolios.</p>
-          </div>
-
-          <div class="tl-item">
-            <div class="tl-dates">2015 &mdash; 2016</div>
-            <h3 class="tl-company">Samsung SmartThings</h3>
-            <p class="tl-role">Director, Consumer UX</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">IoT Platform</span>
-              <span class="tl-tag">Multi-surface</span>
-              <span class="tl-tag">Wearables</span>
-              <span class="tl-tag">User Research</span>
-            </div>
-            <p class="tl-desc">Led experience design for a large-scale consumer platform spanning phones, wearables, TVs, appliances, and vehicles. Established and scaled a design system to support consistency across teams and platforms.</p>
-          </div>
-
-          <div class="tl-item">
-            <div class="tl-dates">2012 &mdash; 2015</div>
-            <h3 class="tl-company">Shinebox Creative</h3>
-            <p class="tl-role">Digital Creative Director</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">Agency</span>
-              <span class="tl-tag">Brand Strategy</span>
-              <span class="tl-tag">3M</span>
-              <span class="tl-tag">Unisys</span>
-            </div>
-            <p class="tl-desc">Built and led the digital practice, establishing design processes and guiding multidisciplinary teams across UX, brand, content, and engineering. Led award-winning digital initiatives for enterprise and consumer clients.</p>
-          </div>
-
-          <div class="tl-item">
-            <div class="tl-dates">Pre-2012</div>
-            <h3 class="tl-company">Earlier career</h3>
-            <p class="tl-role">Various design &amp; creative leadership roles</p>
-            <div class="tl-highlights">
-              <span class="tl-tag">Web Design</span>
-              <span class="tl-tag">Creative Direction</span>
-              <span class="tl-tag">Brand</span>
-            </div>
-            <p class="tl-desc">More details at <a href="https://linkedin.com/in/davidmccrindle" style="color:#111;text-decoration:underline;text-underline-offset:3px" target="_blank">linkedin.com/in/davidmccrindle</a></p>
-          </div>
-        </div>
-      </div>
-    </section>
+  <!-- ═══ RESUME ═══ -->
+  <section class="xp-resume">
+    <div class="xp-resume-head xp-r">
+      <p class="xp-k">Experience</p>
+      <h2 class="xp-h2">Shaping digital products at scale</h2>
+    </div>
+    <div class="xp-jobs">
+      <article class="xp-job xp-r" style="--bg:#0b6b2a;--fg:#b6ff6b">
+        <div class="xp-job-dates xp-k">2021 — Present</div>
+        <div><h3 class="xp-job-co">Cargill</h3><p class="xp-job-role">Director, UX Center of Excellence</p></div>
+        <div><p class="xp-job-desc">Leading end-to-end experience design across complex digital ecosystems. Driving strategy, governance, and adoption of an enterprise design system enabling consistent experiences across hundreds of products and teams.</p><div class="xp-tags"><span class="xp-tag">Design Systems</span><span class="xp-tag">Experience Vision</span><span class="xp-tag">Enterprise Scale</span><span class="xp-tag">Figma</span></div></div>
+      </article>
+      <article class="xp-job xp-r" style="--bg:#3a0b52;--fg:#46f0ff">
+        <div class="xp-job-dates xp-k">2020 — 2021</div>
+        <div><h3 class="xp-job-co">Sleep Number</h3><p class="xp-job-role">Senior Manager, Product UI/UX Design</p></div>
+        <div><p class="xp-job-desc">Owned experience design across a connected ecosystem of mobile apps, web platforms, hardware interfaces, and internal tooling. Defined interaction patterns and visual language across multiple digital surfaces.</p><div class="xp-tags"><span class="xp-tag">Connected Ecosystem</span><span class="xp-tag">Mobile Apps</span><span class="xp-tag">Hardware UI</span></div></div>
+      </article>
+      <article class="xp-job xp-r" style="--bg:#1438ff;--fg:#ffd60a">
+        <div class="xp-job-dates xp-k">2016 — 2020</div>
+        <div><h3 class="xp-job-co">Solution Design Group</h3><p class="xp-job-role">Consultant, UX Design Director</p></div>
+        <div><p class="xp-job-desc">Principal design consultant shaping experience vision and guiding complex products from concept through launch for clients including Thrivent and Cargill. Led creation of enterprise design systems across large product portfolios.</p><div class="xp-tags"><span class="xp-tag">Enterprise Consulting</span><span class="xp-tag">Financial Services</span><span class="xp-tag">Healthcare</span><span class="xp-tag">Design Systems</span></div></div>
+      </article>
+      <article class="xp-job xp-r" style="--bg:#8ec5ff;--fg:#061a40">
+        <div class="xp-job-dates xp-k">2015 — 2016</div>
+        <div><h3 class="xp-job-co">Samsung SmartThings</h3><p class="xp-job-role">Director, Consumer UX</p></div>
+        <div><p class="xp-job-desc">Led experience design for a large-scale consumer platform spanning phones, wearables, TVs, appliances, and vehicles. Established and scaled a design system to support consistency across teams and platforms.</p><div class="xp-tags"><span class="xp-tag">IoT Platform</span><span class="xp-tag">Multi-surface</span><span class="xp-tag">Wearables</span><span class="xp-tag">User Research</span></div></div>
+      </article>
+      <article class="xp-job xp-r" style="--bg:#ff5a1f;--fg:#1c0700">
+        <div class="xp-job-dates xp-k">2012 — 2015</div>
+        <div><h3 class="xp-job-co">Shinebox Creative</h3><p class="xp-job-role">Digital Creative Director</p></div>
+        <div><p class="xp-job-desc">Built and led the digital practice, establishing design processes and guiding multidisciplinary teams across UX, brand, content, and engineering. Led award-winning digital initiatives for enterprise and consumer clients.</p><div class="xp-tags"><span class="xp-tag">Agency</span><span class="xp-tag">Brand Strategy</span><span class="xp-tag">3M</span><span class="xp-tag">Unisys</span></div></div>
+      </article>
+      <article class="xp-job xp-r" style="--bg:#c6ff3d;--fg:#0b2a00">
+        <div class="xp-job-dates xp-k">Pre-2012</div>
+        <div><h3 class="xp-job-co">Earlier career</h3><p class="xp-job-role">Various design &amp; creative leadership roles</p></div>
+        <div><p class="xp-job-desc">More details at <a href="https://linkedin.com/in/davidmccrindle" target="_blank" rel="noopener">linkedin.com/in/davidmccrindle</a></p><div class="xp-tags"><span class="xp-tag">Web Design</span><span class="xp-tag">Creative Direction</span><span class="xp-tag">Brand</span></div></div>
+      </article>
+    </div>
+  </section>
 
     <!-- 5. FOOTER -->
     <footer class="site-footer">
@@ -781,7 +394,7 @@
       </div>
     </footer>
 
-  </div><!-- /content-wrap -->
+  </main>
 
   <script type="module" src="/js/simple-nav.js"></script>
   <script>
@@ -881,11 +494,11 @@
     // Scroll fade-in
     const observer = new IntersectionObserver(entries => {
       entries.forEach(e => {
-        if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); }
+        if (e.isIntersecting) { e.target.classList.add('in'); observer.unobserve(e.target); }
       });
     }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
 
-    document.querySelectorAll('.fade-up, .tl-item').forEach(el => observer.observe(el));
+    document.querySelectorAll('.xp-r').forEach(el => observer.observe(el));
   </script>
   <style>
     @keyframes gateShake {
