@@ -7,6 +7,8 @@
 //        saveShow {key, patch: {fav, note, kind}} favourites (fav = rank 1-3) for the yearly Recap; kind 'comedy' marks comedy shows
 //        uploadPhoto {kind: 'artist'|'venue', id, data: 'data:image/jpeg;base64,...', imagePos}  David's own photo
 //        removePhoto {kind, id}  drop it and go back to the automatic image
+//   GET  /api/live-archive?action=homePhotos   public: the homepage carousel photos [{url, alt, w, h}]
+//   POST homePhotoAdd {data, alt, w, h} / homePhotoRemove {id} / homePhotoOrder {ids}   CMS: manage them
 import {
   K, hasStore, getAll, getOne, putOne, redis, pipeline, sync,
   geocodeVenue, searchPlaces, resolveArtist, resolveVenueImage,
@@ -64,6 +66,14 @@ async function merge(aliasHash, recHash, from, into) {
   await pipeline(cmds);
 }
 
+// Homepage carousel photos: the order + captions in one JSON list, the bytes in the photos hash.
+async function homeList() {
+  try { const l = JSON.parse(await redis(['GET', K.home]) || '[]'); return Array.isArray(l) ? l : []; }
+  catch { return []; }
+}
+const homeOut = p => ({ id: p.id, alt: p.alt || '', w: p.w || 0, h: p.h || 0,
+  url: `/api/live-archive?action=photo&id=${encodeURIComponent('home:' + p.id)}&v=${p.v || '0'}` });
+
 export default async function handler(req, res) {
   if (!hasStore()) return res.status(503).json({ error: 'Upstash is not configured' });
   const action = req.query?.action || req.body?.action;
@@ -75,6 +85,11 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'GET' && action === 'photo') return await servePhoto(req, res);
+
+    if (req.method === 'GET' && action === 'homePhotos') {
+      res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=86400');
+      return res.status(200).json((await homeList()).map(homeOut));
+    }
 
     if (req.method === 'GET' && action === 'cron') {
       const secret = process.env.CRON_SECRET;
@@ -206,6 +221,42 @@ export default async function handler(req, res) {
         }
         rec.updatedAt = now();
         return res.status(200).json(await putOne(hash, id, rec));
+      }
+
+      case 'homePhotoAdd': {
+        const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(str(b.data));
+        if (!m) return res.status(400).json({ error: 'Send the photo as a JPEG' });
+        const bytes = Buffer.from(m[1], 'base64');
+        if (bytes[0] !== 0xff || bytes[1] !== 0xd8) return res.status(400).json({ error: 'That is not a JPEG' });
+        if (bytes.length > MAX_PHOTO) return res.status(413).json({ error: 'Photo is too large' });
+        const list = await homeList();
+        if (list.length >= 60) return res.status(400).json({ error: 'That is plenty of photos. Remove some first.' });
+        const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+        await redis(['HSET', K.photos, `home:${id}`, m[1]]);
+        list.unshift({ id, alt: str(b.alt).slice(0, 200), w: Number(b.w) || 0, h: Number(b.h) || 0, v: Date.now().toString(36) });
+        await redis(['SET', K.home, JSON.stringify(list)]);
+        return res.status(200).json(list.map(homeOut));
+      }
+
+      case 'homePhotoRemove': {
+        const list = await homeList();
+        const next = list.filter(p => p.id !== str(b.id));
+        if (next.length === list.length) return res.status(404).json({ error: 'No such photo' });
+        await redis(['HDEL', K.photos, `home:${str(b.id)}`]);
+        await redis(['SET', K.home, JSON.stringify(next)]);
+        return res.status(200).json(next.map(homeOut));
+      }
+
+      case 'homePhotoOrder': {
+        // ids in the new order; also used to edit a caption: {ids, alt: {id: text}}
+        const list = await homeList();
+        const byId = new Map(list.map(p => [p.id, p]));
+        const ids = Array.isArray(b.ids) ? b.ids.map(str) : [];
+        const next = ids.map(id => byId.get(id)).filter(Boolean);
+        for (const p of list) if (!next.includes(p)) next.push(p);
+        if (b.alt && typeof b.alt === 'object') for (const p of next) if (p.id in b.alt) p.alt = str(b.alt[p.id]).slice(0, 200);
+        await redis(['SET', K.home, JSON.stringify(next)]);
+        return res.status(200).json(next.map(homeOut));
       }
 
       case 'mergeArtist':

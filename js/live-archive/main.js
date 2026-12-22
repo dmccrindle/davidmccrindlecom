@@ -1,6 +1,7 @@
 import '../analytics.js';
 import '../../css/live-archive.css';
-import { parseData, applyGeocodedCoords, esc } from '../concert-archive/data.js';
+import { parseData, fetchShowsCsv, applyGeocodedCoords, esc } from '../concert-archive/data.js';
+import { loadVenueCoords } from '../concert-archive/venue-geocode.js';
 import { setOnBatchComplete } from '../concert-archive/venue-geocode.js';
 import { themeFor, themeStyle, setThemeDb } from './themes.js';
 import { hydrateImages, setImageDb, getImage, loadImg } from './images.js';
@@ -23,12 +24,27 @@ const VEN_BY_SLUG = new Map();
 // Venue + artist records from Upstash (via /api/live-archive). Empty if unavailable.
 const DB = { venues: {}, venueAliases: {}, artists: {}, artistAliases: {}, shows: {}, ok: false };
 
-async function loadDb() {
+// Raw JSON text of the archive records, or null if unavailable
+async function fetchDbText() {
   try {
     const r = await fetch('/api/live-archive');
-    if (!r.ok) return;
-    Object.assign(DB, await r.json(), { ok: true });
-  } catch {}
+    return r.ok ? await r.text() : null;
+  } catch { return null; }
+}
+function setDb(text) {
+  const fresh = { venues: {}, venueAliases: {}, artists: {}, artistAliases: {}, shows: {}, ok: false };
+  try { if (text) Object.assign(fresh, JSON.parse(text), { ok: true }); } catch {}
+  Object.keys(DB).forEach(k => delete DB[k]);
+  Object.assign(DB, fresh);
+}
+
+// Last good copy of both sources, so repeat visits draw straight away
+const CACHE_KEY = 'la-cache-v1';
+function readCache() {
+  try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); return c?.db && c?.csv ? c : null; } catch { return null; }
+}
+function writeCache(db, csv) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ db, csv, at: Date.now() })); } catch {}
 }
 
 function artistRec(name) {
@@ -167,10 +183,20 @@ async function renderCollage(dir = 0) {
   const tiles = collageTiles(ui.tlYear);
   const slots = [...el.querySelectorAll('.la-tile')];
   if (!dir || slots.length !== tiles.length || noMotion()) {
-    el.innerHTML = tiles.map((t, i) => `<a class="la-tile la-tile-${'abcd'[i]}" href="${t.href}" aria-label="${esc(t.label)}">${t.face}</a>`).join('');
+    const html = tiles.map((t, i) => `<a class="la-tile la-tile-${'abcd'[i]}" href="${t.href}" aria-label="${esc(t.label)}">${t.face}</a>`).join('');
+    if (el.dataset.sig === html) return; // same tiles (e.g. a background refresh): leave them be
+    el.dataset.sig = html;
+    // Tiles wait, hidden, for their photos (briefly), then pop in with the picture in place
+    const seq = ++collageSeq;
+    el.classList.add('la-collage-wait');
+    el.innerHTML = html;
     hydrateImages(el);
+    await Promise.all([...el.querySelectorAll('.la-tile-face')].map(f => faceReady(f, 900)));
+    if (seq === collageSeq) el.classList.remove('la-collage-wait');
     return;
   }
+  el.dataset.sig = '';
+  el.classList.remove('la-collage-wait');
   // Push: each tile's new picture slides in and shoves the old one out, staggered
   const seq = ++collageSeq;
   const faces = slots.map((tile, i) => {
@@ -1102,22 +1128,35 @@ async function boot() {
     onHoverEnd: hideTip,
   });
 
-  await loadDb();
-  setImageDb(DB);
-  setThemeDb(DB);
-  const shows = await parseData({ geocode: !DB.ok });
-  buildIndex(shows);
-  renderCounts();
-  renderTimeline();
-  renderCollage();
-  renderOnThisDay();
-  bindTimelineTips();
-  bindTimelineNav();
-  bindEvents();
-  document.body.classList.add('la-no-anim');
-  render();
-  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('la-no-anim')));
-  intro();
+  // All three sources at once (the HTML preloads the records request too)
+  loadVenueCoords();
+  const freshDb = fetchDbText();
+  const freshCsv = fetchShowsCsv().catch(() => null);
+
+  let bound = false;
+  const apply = async (dbText, csvText) => {
+    setDb(dbText);
+    setImageDb(DB);
+    setThemeDb(DB);
+    const shows = await parseData({ geocode: !DB.ok, csvText });
+    buildIndex(shows);
+    renderCounts();
+    renderTimeline();
+    renderCollage();
+    renderOnThisDay();
+    if (!bound) { bindTimelineTips(); bindTimelineNav(); bindEvents(); bound = true; }
+    document.body.classList.add('la-no-anim');
+    render();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('la-no-anim')));
+  };
+
+  // Draw from the cached copy straight away, then refresh quietly if anything changed
+  const cached = readCache();
+  if (cached) { await apply(cached.db, cached.csv); intro(); }
+  const [dbText, csvText] = await Promise.all([freshDb, freshCsv]);
+  if (dbText && csvText) writeCache(dbText, csvText);
+  if (!cached) { await apply(dbText, csvText ?? undefined); intro(); }
+  else if (dbText && csvText && (dbText !== cached.db || csvText !== cached.csv)) await apply(dbText, csvText);
 
   setOnBatchComplete(() => {
     if (!applyGeocodedCoords()) return;
@@ -1138,5 +1177,7 @@ function intro() {
   b.classList.add('la-intro');
   setTimeout(() => b.classList.remove('la-intro'), 2000);
 }
+// The structure (section words, map) builds in on arrival without waiting for data
+setTimeout(() => document.body.classList.remove('la-first'), 2000);
 
 boot().catch(e => { console.error(e); intro(); });

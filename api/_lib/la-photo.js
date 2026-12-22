@@ -4,7 +4,7 @@
 // a version, so the response can be cached forever.
 import { K, redis } from './la-core.js';
 
-export const PHOTO_ID = /^(artist|venue):[a-z0-9|-]{1,160}$/;
+export const PHOTO_ID = /^(artist|venue|home):[a-z0-9|-]{1,160}$/;
 export const photoUrl = id => `/api/live-archive?action=photo&id=${encodeURIComponent(id)}&v=${Date.now().toString(36)}`;
 export const isPhotoUrl = url => /^\/api\/live-archive\?action=photo&/.test(String(url || ''));
 

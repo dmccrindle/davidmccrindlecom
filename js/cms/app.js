@@ -2,6 +2,7 @@
 import { $, $$, drawer, confirmDialog, toast } from './ui.js';
 import { loadSheet, renderAdd, renderShows, onSheetChange, sheetRows } from './sheet.js';
 import { renderArtists, renderVenues, renderFavourites, archiveStats } from './la-admin.js';
+import { renderHomePhotos } from './home-photos.js';
 import { renderAudiences, renderProjects, renderTracker, audiencesDirty, projectsDirty } from './portfolio.js';
 
 // Hash names are kept from the old CMS so bookmarks still work.
@@ -14,6 +15,7 @@ const ROUTES = {
   audiences: { title: 'Audiences', render: p => renderAudiences(p) },
   projects: { title: 'Projects', render: renderProjects },
   tracker: { title: 'Tracker', render: renderTracker, fresh: true },
+  'home-photos': { title: 'Homepage photos', render: renderHomePhotos, fresh: true },
 };
 const ALIASES = { default: 'audiences' };
 const pages = {};

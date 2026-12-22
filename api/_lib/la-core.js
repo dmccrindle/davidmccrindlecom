@@ -16,7 +16,8 @@ export const K = {
   artists: 'la:artists',
   artistAlias: 'la:artist_alias',
   shows: 'la:shows',
-  photos: 'la:photos', // photos uploaded in the CMS: 'artist:<slug>' / 'venue:<key>' -> base64 JPEG
+  photos: 'la:photos', // photos uploaded in the CMS: 'artist:<slug>' / 'venue:<key>' / 'home:<id>' -> base64 JPEG
+  home: 'la:home_photos', // STRING: JSON [{id, alt, w, h, v}] — the homepage "Focused on good times" carousel, in order
 };
 
 export const SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1gxpotmHLzFGaP7GhPWzcEqILO8cB_U0H6YubtvwJ4R4/export?format=csv&gid=1073946958';

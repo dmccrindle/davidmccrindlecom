@@ -137,15 +137,20 @@ function parseCSVLine(line) {
   return r;
 }
 
-const SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1gxpotmHLzFGaP7GhPWzcEqILO8cB_U0H6YubtvwJ4R4/export?format=csv&gid=1073946958';
+export const SHEETS_CSV_URL = 'https://docs.google.com/spreadsheets/d/1gxpotmHLzFGaP7GhPWzcEqILO8cB_U0H6YubtvwJ4R4/export?format=csv&gid=1073946958';
 
 // Fetch and parse CSV data
+// The shows sheet as CSV text, falling back to the bundled copy.
+export async function fetchShowsCsv() {
+  let response = await fetch(SHEETS_CSV_URL).catch(() => null);
+  if (!response || !response.ok) response = await fetch('/data/concerts.csv');
+  return response.text();
+}
+
+// opts.csvText: already-fetched sheet text (lets callers fetch in parallel or use a cache)
 export async function parseData(opts = {}) {
   try {
-    await loadVenueCoords();
-    let response = await fetch(SHEETS_CSV_URL).catch(() => null);
-    if (!response || !response.ok) response = await fetch('/data/concerts.csv');
-    const text = await response.text();
+    const [, text] = await Promise.all([loadVenueCoords(), opts.csvText != null ? opts.csvText : fetchShowsCsv()]);
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
 
     const shows = [];

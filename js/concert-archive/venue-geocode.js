@@ -28,12 +28,17 @@ function saveLocal() {
   try { localStorage.setItem(LS_KEY, JSON.stringify(localCache)); } catch {}
 }
 
-export async function loadVenueCoords() {
-  try {
-    const r = await fetch(STATIC_URL);
-    staticCoords = r.ok ? await r.json() : {};
-  } catch { staticCoords = {}; }
-  loadLocal();
+// Fetched once per page; later calls reuse the same request
+let coordsLoading = null;
+export function loadVenueCoords() {
+  coordsLoading ||= (async () => {
+    try {
+      const r = await fetch(STATIC_URL);
+      staticCoords = r.ok ? await r.json() : {};
+    } catch { staticCoords = {}; }
+    loadLocal();
+  })();
+  return coordsLoading;
 }
 
 export function getVenueCoords(venue, city, country) {

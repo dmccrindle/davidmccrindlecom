@@ -117,9 +117,10 @@ const TOTAL_CARDS = 6;
 let cardsOffset = 0;
 
 function getCardsLeft() {
+  // Line up with the page edge: a 1400px column with a 24–64px gutter
   const vw = window.innerWidth;
-  const pad = vw <= 900 ? 20 : 40;
-  return (vw - Math.min(1280, vw)) / 2 + pad;
+  const pad = vw <= 900 ? 20 : Math.min(64, Math.max(24, vw * 0.04));
+  return (vw - Math.min(1400, vw)) / 2 + pad;
 }
 
 function applyCardsPadding() {
@@ -150,13 +151,35 @@ cardsWrap.addEventListener('touchend', e => {
 
 // ── Photo gallery ──
 const photoTrack = document.getElementById('photo-track');
-const photoSlides = photoTrack.querySelectorAll('.photo-slide');
 let photoIdx = 0;
 
 window.photoNav = function(dir) {
-  photoIdx = (photoIdx + dir + photoSlides.length) % photoSlides.length;
+  const n = photoTrack.querySelectorAll('.photo-slide').length || 1;
+  photoIdx = (photoIdx + dir + n) % n;
   photoTrack.style.transform = `translateX(-${photoIdx * 100}%)`;
 };
+
+// Photos uploaded in the CMS (Homepage photos) replace the built-in ones, in sets of three:
+// small, large, small (a last set of two is large, small). Keeps the built-in photos if there are none.
+(async () => {
+  try {
+    const r = await fetch('/api/live-archive?action=homePhotos');
+    if (!r.ok) return;
+    const list = await r.json();
+    if (!Array.isArray(list) || !list.length) return;
+    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const img = (p, size) => `<div class="photo-img ${size}"><img src="${esc(p.url)}" alt="${esc(p.alt || 'Concert photography')}" loading="lazy"${p.w && p.h ? ` width="${p.w}" height="${p.h}"` : ''}></div>`;
+    let html = '';
+    for (let i = 0; i < list.length; i += 3) {
+      const set = list.slice(i, i + 3);
+      const sizes = set.length === 3 ? ['sm', 'lg', 'sm'] : set.length === 2 ? ['lg', 'sm'] : ['lg'];
+      html += `<div class="photo-slide">${set.map((p, j) => img(p, sizes[j])).join('')}</div>`;
+    }
+    photoTrack.innerHTML = html;
+    photoIdx = 0;
+    photoTrack.style.transform = '';
+  } catch {}
+})();
 
 // ── Portfolio gate ──
 window.checkGate = async function() {
@@ -178,7 +201,7 @@ window.checkGate = async function() {
       input.value = '';
       input.classList.add('gate-error-shake');
       input.placeholder = 'Wrong password';
-      setTimeout(() => { input.classList.remove('gate-error-shake'); input.placeholder = 'Password'; }, 600);
+      setTimeout(() => { input.classList.remove('gate-error-shake'); input.placeholder = 'Enter password'; }, 600);
     }
   } catch(e) {
     input.value = '';
